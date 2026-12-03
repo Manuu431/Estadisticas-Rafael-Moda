@@ -5,8 +5,8 @@ import axios from 'axios';
 import { DATABASE_TABLES } from "../config/database.js";
 import { useIsMobile } from "../utils/useIsMobile.js";
 import BottomSheet from "./BottomSheet.jsx";
-import { writeError } from '../utils/errors.js';
 import { useRestoreFocus } from '../hooks/useRestoreFocus.js';
+import { writeError } from '../utils/errors.js';
 
 const TITLES = { campaigns: "campaña", seasons: "temporada", seasonTypes: "tipo de temporada", campaignTypes: "tipo de campaña" };
 
