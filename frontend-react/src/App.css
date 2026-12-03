@@ -13,6 +13,7 @@
     --rm-segs-bg: #E4D9CA;
     --rm-bar-empty: #EFE7DE;
     --rm-section-hombre: #4A413A;
+    --rm-section-unisex: #9A9157;
     --rm-ink: #221C17;
     --rm-ink-rgb: 34, 28, 23;
     --rm-ink-2: #675E56;
@@ -32,6 +33,8 @@
     --rm-icon-disabled: #B9AEA3;
     --rm-pill-mujer-ink: #9A4A0A;
     --rm-pill-hombre: #EDE8E3;
+    --rm-pill-unisex: #EEEAD3;
+    --rm-pill-unisex-ink: #5A5326;
     --rm-event: #FBE3CF;
     --rm-event-hover: #F8D2B1;
     --rm-event-ink: #7A3A06;
@@ -67,6 +70,7 @@
     --rm-radius-lg: 18px;
     --rm-radius-dialog: 20px;
     --rm-radius-field: 0.875rem;
+    --rm-privacy-blur: 14px;
     --rm-backdrop: rgba(74, 66, 59, .45);
     --rm-on-accent: #FFFFFF;
     --rm-nav-hover: rgba(255, 255, 255, .65);
@@ -677,6 +681,11 @@
     color: var(--rm-pill-mujer-ink);
 }
 
+.sales-pill.is-unisex {
+    background-color: var(--rm-pill-unisex);
+    color: var(--rm-pill-unisex-ink);
+}
+
 .data-foot {
     padding: 0.875rem 1.5rem;
     border-top: 1px solid var(--rm-line-soft);
@@ -887,6 +896,41 @@
     opacity: 0.5;
 }
 
+/* Modo privacidad (Inicio): las cifras empiezan difuminadas */
+.privacy-btn {
+    height: 2.75rem;
+}
+
+.privacy-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--rm-focus-ring);
+}
+
+.private-num {
+    transition: filter 0.2s ease;
+}
+
+.privacy-zone.is-hidden .private-num {
+    filter: blur(var(--rm-privacy-blur));
+    user-select: none;
+}
+
+/* Sin cifras a la vista tampoco salen los importes flotantes (barras y gráficas). */
+.privacy-zone.is-hidden .panel-bar-col,
+.privacy-zone.is-hidden .recharts-wrapper {
+    pointer-events: none;
+}
+
+.privacy-zone.is-hidden .panel-tooltip {
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .private-num {
+        transition: none;
+    }
+}
+
 @keyframes panel-skeleton {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.4; }
@@ -912,6 +956,11 @@
     transition: width 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+.panel-split-fill.is-unisex {
+    border-radius: 0;
+    background-color: var(--rm-section-unisex);
+}
+
 .panel-swatch.is-mujer,
 .panel-swatch.is-accent {
     background-color: var(--rm-orange);
@@ -919,6 +968,10 @@
 
 .panel-swatch.is-hombre {
     background-color: var(--rm-section-hombre);
+}
+
+.panel-swatch.is-unisex {
+    background-color: var(--rm-section-unisex);
 }
 
 .panel-swatch.is-compare {
@@ -1537,6 +1590,18 @@
     gap: 0.625rem;
     height: 2.75rem;
     font-size: var(--rm-text-lg);
+}
+
+/* Cuatro pestañas en Clientes (Lista, Se pierden, Estadísticas, Zonas): en 375 px no caben a text-lg y una caía a otra línea. */
+.planning-segs.is-four {
+    flex-wrap: nowrap;
+}
+
+.planning-segs.is-four .panel-seg {
+    gap: 0.375rem;
+    padding-inline: 0.25rem;
+    font-size: var(--rm-text-sm-plus);
+    white-space: nowrap;
 }
 
 .planning-m-panel,
@@ -2623,7 +2688,7 @@
 }
 
 .offcanvas.m-sheet .m-sheet-head .m-ghost {
-    height: 2.5rem;
+    height: 2.75rem;
     padding: 0 0.875rem;
     flex-shrink: 0;
 }
@@ -2731,9 +2796,8 @@
     background-color: var(--rm-surface-soft);
 }
 
-.dialog-field .panel-field select:disabled {
+.dialog-field .panel-select-toggle:disabled .panel-select-value {
     color: var(--rm-ink-2);
-    cursor: default;
 }
 
 .dialog-field .panel-field > .bi-chevron-down {
@@ -2752,10 +2816,18 @@
 
     .panel-head-tools {
         width: 100%;
+        flex-wrap: wrap;
+    }
+
+    /* El botón de privacidad ocupa lo que queda de su fila y el filtro de sección baja a la suya. */
+    .privacy-btn {
+        flex: 1 1 0;
+        white-space: nowrap;
     }
 
     .panel-head-segs {
         width: 100%;
+        flex-basis: 100%;
     }
 
     .panel-profit,
@@ -2815,24 +2887,6 @@
 /**
  * COMPARE AND EXPENSES
  */
-.panel-field select {
-    appearance: none;
-    border: 0;
-    outline: 0;
-    background-color: transparent;
-    color: var(--rm-ink);
-    font-size: var(--rm-text-md);
-    font-weight: 600;
-    min-width: 0;
-    flex-grow: 1;
-    cursor: pointer;
-}
-
-.panel-field.is-labelled select,
-.panel-field.is-plain select {
-    font-weight: 400;
-}
-
 .panel-field-label {
     font-size: var(--rm-text-sm);
     color: var(--rm-ink-2);
@@ -2863,6 +2917,11 @@
     .sales-panel-grid {
         grid-template-columns: repeat(5, minmax(0, 1fr));
     }
+}
+
+/* Un desde–hasta de fechas ocupa dos columnas: en una sola, el campo de fecha cortaba «dd/mm/aaaa» y la fecha elegida. */
+.sales-panel-field.is-dates {
+    grid-column: span 2;
 }
 
 .sales-panel-field {
@@ -3052,6 +3111,11 @@
     color: var(--rm-positive);
 }
 
+.sales-card-margin {
+    font-size: var(--rm-text-xs);
+    color: var(--rm-ink-3);
+}
+
 .sales-card-note {
     grid-column: span 2;
     font-size: var(--rm-text-xs-plus);
@@ -3086,8 +3150,7 @@
     font-size: var(--rm-text-lg);
 }
 
-.panel-field.is-large input,
-.panel-field.is-large select {
+.panel-field.is-large input {
     font-size: var(--rm-text-lg);
 }
 
@@ -3261,6 +3324,12 @@
     color: var(--rm-negative);
 }
 
+.sales-profit.is-none,
+.sales-item-profit.is-none {
+    color: var(--rm-ink-3);
+    font-weight: 400;
+}
+
 .clients-page {
     display: flex;
     flex-direction: column;
@@ -3296,9 +3365,14 @@
     }
 }
 
+.clients-scroll {
+    overflow-x: auto;
+}
+
 .clients-row {
     display: grid;
-    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.4fr) minmax(0, 1fr) 80px;
+    min-width: 67rem;
+    grid-template-columns: minmax(0, 1.6fr) 96px minmax(0, 1.2fr) minmax(0, 1fr) 64px 96px 108px 112px 108px;
     gap: 1rem;
     align-items: center;
     height: 52px;
@@ -3308,8 +3382,104 @@
     transition: background-color 0.15s ease;
 }
 
-.clients-row:hover {
+.clients-row:hover,
+.clients-lost-row:hover {
     background-color: var(--rm-row-hover);
+}
+
+/* Estado de la clienta (F7): la etiqueta dice el estado; el color solo ayuda. */
+.client-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.5625rem;
+    border-radius: 99px;
+    font-size: var(--rm-text-xs);
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.client-status.is-regular {
+    background-color: var(--rm-positive-tint);
+    color: var(--rm-positive);
+}
+
+.client-status.is-risk {
+    background-color: var(--rm-orange-tint);
+    color: var(--rm-orange-ink);
+}
+
+.client-status.is-lost {
+    background-color: var(--rm-negative-tint);
+    color: var(--rm-negative);
+}
+
+.client-status.is-new,
+.client-status.is-occasional {
+    background-color: var(--rm-tint);
+    color: var(--rm-nav);
+}
+
+.client-status.is-occasional {
+    font-weight: 500;
+}
+
+/* «Se pierden» */
+.clients-lost-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.875rem 1.5rem;
+    padding: 1.25rem 1.5rem;
+}
+
+.clients-lost-intro {
+    max-width: 40rem;
+    font-size: var(--rm-text-md);
+    line-height: 1.5;
+    color: var(--rm-ink-2);
+}
+
+.clients-lost-counts {
+    font-size: var(--rm-text-md);
+    color: var(--rm-ink-2);
+}
+
+.clients-lost-counts strong {
+    font-weight: 600;
+    color: var(--rm-ink);
+}
+
+.clients-lost-row {
+    display: grid;
+    min-width: 62rem;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 96px 72px 112px 104px 108px minmax(7rem, 0.9fr);
+    gap: 1rem;
+    align-items: center;
+    height: 52px;
+    padding: 0 1.5rem;
+    border-top: 1px solid var(--rm-line-soft);
+    font-size: var(--rm-text-md);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transition: background-color 0.15s ease;
+}
+
+.clients-lost-row.is-head {
+    height: 44px;
+    background-color: var(--rm-cream-light);
+    font-size: var(--rm-text-xs-plus);
+    font-weight: 600;
+    color: var(--rm-ink-2);
+}
+
+.clients-lost-row.is-head:hover {
+    background-color: var(--rm-cream-light);
+}
+
+.clients-strong {
+    font-weight: 600;
 }
 
 .clients-row.is-head {
@@ -3342,6 +3512,17 @@
 .clients-num {
     text-align: right;
     font-variant-numeric: tabular-nums;
+}
+
+.clients-row .is-none,
+.clients-item-buys.is-none {
+    color: var(--rm-ink-3);
+}
+
+.clients-anon {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 1rem 1.5rem;
 }
 
 .clients-clear .bi-x-lg {
@@ -3391,11 +3572,11 @@
     align-items: center;
     gap: 0.75rem;
     min-height: 3.875rem;
-    padding: 0 1rem;
+    padding: 0.5rem 1rem;
     border-top: 1px solid var(--rm-line-soft);
 }
 
-.clients-item:first-child {
+.m-list > li:first-child > .clients-item {
     border-top: 0;
 }
 
@@ -3435,6 +3616,289 @@
 .clients-item-meta {
     font-size: var(--rm-text-sm);
     color: var(--rm-ink-2);
+}
+
+/* «Se pierden» lleva aquí el total gastado: se parte en dos líneas antes que cortar el importe con «…». */
+.clients-item-meta.is-wrap {
+    white-space: normal;
+}
+
+.clients-item-buys {
+    font-size: var(--rm-text-xs-plus);
+    color: var(--rm-ink-2);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Filas que abren la ficha de la clienta (F7, tanda 2): el nombre es un enlace y, con el ratón, toda la fila. */
+.clients-row.is-link,
+.clients-lost-row.is-link {
+    cursor: pointer;
+}
+
+.clients-link {
+    border-radius: var(--rm-radius-xs);
+    color: inherit;
+    text-decoration: none;
+}
+
+.clients-link:hover {
+    color: var(--rm-orange-ink);
+    text-decoration: underline;
+}
+
+.clients-link:focus-visible {
+    outline: 0;
+    box-shadow: var(--rm-focus-ring);
+}
+
+.clients-item.is-link {
+    color: var(--rm-ink);
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+}
+
+.clients-item.is-link:hover {
+    background-color: var(--rm-row-hover);
+}
+
+.clients-item.is-link:focus-visible {
+    outline: 0;
+    box-shadow: inset 0 0 0 3px var(--rm-orange-focus);
+}
+
+.clients-item.is-link > .clients-item-main {
+    flex: 1 1 auto;
+}
+
+.clients-item-chevron {
+    flex-shrink: 0;
+    color: var(--rm-ink-2);
+}
+
+/* Ficha de clienta */
+.profile-page {
+    gap: 1.5rem;
+}
+
+.profile-back {
+    min-height: 2.75rem;
+}
+
+.profile-meta {
+    gap: 0.5rem 0.75rem;
+    margin-top: 0.625rem;
+    font-size: var(--rm-text-sm-plus);
+    color: var(--rm-ink-2);
+}
+
+.profile-kpis-card {
+    padding: 1.375rem 1.75rem;
+}
+
+.profile-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 1.25rem 1.5rem;
+}
+
+.profile-years {
+    gap: 0.625rem;
+}
+
+.profile-year {
+    display: grid;
+    grid-template-columns: 6.25rem minmax(0, 1fr) 6rem 6.5rem;
+    align-items: center;
+    gap: 0.875rem;
+    font-size: var(--rm-text-md);
+    font-variant-numeric: tabular-nums;
+}
+
+.profile-year-label {
+    font-weight: 600;
+}
+
+.profile-year-total {
+    text-align: right;
+    font-weight: 600;
+}
+
+.profile-year-tickets {
+    text-align: right;
+    color: var(--rm-ink-2);
+}
+
+.profile-year.is-empty .profile-year-total,
+.profile-year.is-empty .profile-year-tickets {
+    font-weight: 400;
+    color: var(--rm-ink-3);
+}
+
+/* Año que se despliega mes a mes (13/11/2026): flecha como en Planificación delante del año. Sin flecha, el año se
+   sangra lo mismo para que todos queden alineados. */
+.profile-year > .profile-year-label {
+    padding-left: 1.375rem;
+}
+
+.profile-year-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--rm-radius-xs);
+    background-color: transparent;
+    color: var(--rm-ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.profile-year-toggle .bi {
+    color: var(--rm-ink-2);
+}
+
+.profile-year-item.is-open .profile-year-toggle .bi {
+    color: var(--rm-orange);
+}
+
+.profile-year-toggle:focus-visible {
+    outline: 0;
+    box-shadow: var(--rm-focus-ring);
+}
+
+.profile-months {
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding: 0.625rem 0;
+    border-top: 1px solid var(--rm-line-soft);
+    border-bottom: 1px solid var(--rm-line-soft);
+}
+
+.profile-year.is-month {
+    font-size: var(--rm-text-sm-plus);
+}
+
+.profile-year.is-month .profile-year-label {
+    font-weight: 500;
+    color: var(--rm-ink-2);
+}
+
+.profile-year.is-month .profile-year-total {
+    font-weight: 500;
+}
+
+.profile-segs .panel-seg {
+    flex: 1 1 0;
+}
+
+.profile-tickets-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.375rem 1.5rem;
+    padding: 1.25rem 1.5rem;
+}
+
+/* Filtros de los tickets (13/11/2026): la barra pegada bajo el título, como en los pendientes de Cobros. */
+.profile-tickets .clients-filters {
+    padding-top: 0;
+}
+
+.profile-year-filter {
+    width: 10rem;
+}
+
+.profile-tickets-table {
+    min-width: 54rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.profile-ticket-row {
+    display: grid;
+    grid-template-columns: 1.75rem 6rem 6.5rem minmax(0, 1fr) 7.5rem 7.5rem 8.5rem;
+    column-gap: 1rem;
+    align-items: center;
+    min-height: 3.25rem;
+    padding: 0 1.5rem;
+    font-size: var(--rm-text-md);
+    white-space: nowrap;
+}
+
+.profile-ticket-row > :nth-child(n + 5) {
+    text-align: right;
+}
+
+.profile-ticket-row.is-head {
+    min-height: 2.75rem;
+    background-color: var(--rm-cream-light);
+    font-size: var(--rm-text-xs-plus);
+    font-weight: 600;
+    color: var(--rm-ink-2);
+}
+
+.profile-ticket-row.is-main {
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.profile-ticket-row.is-main:hover {
+    background-color: var(--rm-row-hover);
+}
+
+@media (max-width: 991.98px) {
+    .profile-page {
+        gap: 0.875rem;
+        margin: -1.125rem 0 -0.5rem;
+    }
+
+    .profile-kpis-card {
+        padding: 1rem;
+    }
+
+    .profile-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+    }
+
+    /* Con la flecha y los meses («Septiembre») la primera columna crece; importe y tickets se estrechan para que la
+       barra no desaparezca a 375 px. */
+    .profile-year {
+        grid-template-columns: 5.5rem minmax(0, 1fr) 4.25rem 4.5rem;
+        gap: 0.5rem;
+        font-size: var(--rm-text-sm-plus);
+    }
+
+    .profile-tickets-top {
+        padding: 1rem;
+    }
+
+    .profile-year-toggle {
+        min-height: 2.75rem;
+    }
+
+    .profile-year.is-month > .profile-year-label {
+        padding-left: 0.5rem;
+    }
+
+    .profile-filters {
+        padding: 0 1rem 1rem;
+    }
+
+    .profile-year-filter {
+        width: auto;
+    }
+
+    .profile-tickets .m-list {
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .profile-tickets .cash-pending-item .cash-payments {
+        margin: 0 0 0.875rem;
+    }
 }
 
 .panel-select {
@@ -3592,6 +4056,63 @@
     height: 2.75rem;
 }
 
+/* Mañana y tarde (F10). Comparativa: la franja va a la derecha del titular, como los controles de Gastos. */
+.compare-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem;
+}
+
+.compare-head .panel-daypart {
+    display: inline-flex;
+}
+
+/* «Mañana y tarde»: un solo periodo y, debajo, a ancho completo, qué es A, qué es B y que solo cuentan laborables. */
+.compare-controls.is-dayparts {
+    grid-template-columns: auto minmax(0, 1fr);
+}
+
+.compare-dayparts-note {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 1rem;
+}
+
+/* Ventas: la franja es un campo más del panel «Más filtros» y de la hoja «Filtros»; las tres opciones se reparten el ancho. */
+.sales-daypart {
+    display: flex;
+    width: 100%;
+}
+
+.sales-daypart .panel-seg {
+    flex: 1 1 0;
+    padding: 0 0.5rem;
+}
+
+@media (max-width: 991.98px) {
+    .compare-head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.875rem;
+    }
+
+    .compare-head .panel-daypart {
+        display: flex;
+    }
+
+    .compare-head .panel-daypart .panel-seg {
+        flex: 1;
+    }
+
+    .compare-controls.is-dayparts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 .compare-select .panel-select-value {
     font-weight: 600;
 }
@@ -3644,6 +4165,13 @@
     grid-area: note;
     font-size: var(--rm-text-sm);
     color: var(--rm-ink-2);
+}
+
+.compare-kpi-margin {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: var(--rm-text-xs-plus);
+    color: var(--rm-ink-3);
 }
 
 .compare-main {
@@ -4583,4 +5111,869 @@
         align-items: center;
         min-height: 2.75rem;
     }
+}
+
+
+/**
+ * COBROS (F9)
+ */
+.cash-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.cash-summary strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.cash-diff {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.cash-diff.is-positive {
+    color: var(--rm-positive);
+}
+
+.cash-diff.is-negative {
+    color: var(--rm-negative);
+}
+
+.cash-table {
+    min-width: 66rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.cash-row {
+    display: grid;
+    grid-template-columns: minmax(8.5rem, 1.5fr) repeat(9, minmax(4.75rem, 1fr));
+    column-gap: 1rem;
+    align-items: center;
+    min-height: 3.25rem;
+    padding: 0 0.5rem;
+    border-top: 1px solid var(--rm-line-soft);
+    font-size: var(--rm-text-md);
+    white-space: nowrap;
+}
+
+.cash-row.is-head {
+    min-height: 2.75rem;
+    border-top: 0;
+    border-radius: var(--rm-radius-sm);
+    background-color: var(--rm-cream-light);
+    font-size: var(--rm-text-xs-plus);
+    font-weight: 600;
+    color: var(--rm-ink-2);
+}
+
+.cash-row > :not(:first-child),
+.cash-pending-row > :nth-child(n + 5),
+.cash-payment > :last-child {
+    text-align: right;
+}
+
+.cash-cell-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 500;
+}
+
+.cash-cell-name.is-anon,
+.cash-cell-soft {
+    color: var(--rm-ink-2);
+}
+
+.cash-cell-strong {
+    font-weight: 600;
+}
+
+.cash-item,
+.cash-pending-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 3.875rem;
+    padding: 0.5rem 1rem;
+    border: 0;
+    border-top: 1px solid var(--rm-line-soft);
+    background-color: transparent;
+    text-align: left;
+    color: var(--rm-ink);
+}
+
+.cash-item:first-child,
+.cash-pending-item:first-child .cash-pending-head {
+    border-top: 0;
+}
+
+.cash-item-main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.cash-item-name {
+    font-size: var(--rm-text-md-plus);
+    font-weight: 600;
+}
+
+.cash-item-meta {
+    font-size: var(--rm-text-xs-plus);
+    color: var(--rm-ink-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.cash-skeleton-table {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.cash-skeleton-row {
+    height: 2.625rem;
+}
+
+.cash-skeleton-total {
+    width: 8rem;
+}
+
+.cash-pending-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.cash-pending-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.875rem 1.5rem;
+    padding: 1.25rem 1.5rem;
+}
+
+.cash-pending-card > .cash-skeleton-table {
+    padding: 0 1.5rem 1.5rem;
+}
+
+.cash-pending-table {
+    min-width: 52rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.cash-pending-row {
+    display: grid;
+    grid-template-columns: 1.75rem 6rem 6.5rem minmax(0, 1.6fr) 6.5rem 6.5rem 6.5rem 8.5rem;
+    column-gap: 1rem;
+    align-items: center;
+    min-height: 3.25rem;
+    padding: 0 1.5rem;
+    font-size: var(--rm-text-md);
+    white-space: nowrap;
+}
+
+.cash-pending-row.is-head {
+    min-height: 2.75rem;
+    background-color: var(--rm-cream-light);
+    font-size: var(--rm-text-xs-plus);
+    font-weight: 600;
+    color: var(--rm-ink-2);
+}
+
+.cash-pending {
+    border-top: 1px solid var(--rm-line-soft);
+}
+
+.cash-pending-row.is-main {
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.cash-pending-row.is-main:hover {
+    background-color: var(--rm-row-hover);
+}
+
+.cash-pending.is-open {
+    background-color: var(--rm-row-open);
+}
+
+.cash-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--rm-radius-xs);
+    background-color: transparent;
+    color: var(--rm-ink-2);
+}
+
+.cash-pending.is-open .cash-toggle {
+    color: var(--rm-orange);
+}
+
+.cash-toggle:focus-visible,
+.cash-pending-head:focus-visible {
+    outline: 0;
+    box-shadow: var(--rm-focus-ring);
+}
+
+.cash-payments {
+    margin: 0 1.5rem 0.875rem 4.25rem;
+}
+
+.cash-payment {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr) 8rem;
+    column-gap: 1rem;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--rm-line-box);
+    font-size: var(--rm-text-sm-plus);
+    font-variant-numeric: tabular-nums;
+}
+
+.cash-payment.is-head {
+    min-height: 2.4375rem;
+    font-size: var(--rm-text-xs);
+    font-weight: 600;
+    color: var(--rm-ink-2);
+}
+
+.cash-payment:last-child {
+    border-bottom: 0;
+}
+
+.cash-payments-empty {
+    padding: 0.75rem 1rem;
+}
+
+/* Prendas del ticket pendiente, encima de sus pagos, en la misma caja. */
+.cash-garments {
+    border-bottom: 1px solid var(--rm-line-box);
+}
+
+.cash-garment {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 8rem;
+    column-gap: 1rem;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--rm-line-box);
+    font-size: var(--rm-text-sm-plus);
+    font-variant-numeric: tabular-nums;
+}
+
+.cash-garment > :last-child {
+    text-align: right;
+}
+
+.cash-garment:last-child {
+    border-bottom: 0;
+}
+
+.cash-garment.is-head {
+    min-height: 2.4375rem;
+    font-size: var(--rm-text-xs);
+    font-weight: 600;
+    color: var(--rm-ink-2);
+}
+
+.cash-garment-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Pendiente de hace más de dos años, que se da por perdido. */
+.cash-lost {
+    display: inline-block;
+    margin-left: 0.5rem;
+    padding: 0.0625rem 0.5rem;
+    border-radius: 99px;
+    background-color: var(--rm-tint);
+    color: var(--rm-nav);
+    font-size: var(--rm-text-xs);
+    font-weight: 600;
+}
+
+/* Lo que debe cada persona, entre el total y la lista de tickets. */
+.cash-clients {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 0 1.5rem 1.25rem;
+}
+
+.cash-client {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 7rem;
+    column-gap: 1rem;
+    align-items: center;
+    min-height: 2.5rem;
+    border-top: 1px solid var(--rm-line-soft);
+    font-size: var(--rm-text-md);
+    font-variant-numeric: tabular-nums;
+}
+
+.cash-client:first-child {
+    border-top: 0;
+}
+
+.cash-client-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+}
+
+.cash-client-name.is-anon,
+.cash-client-tickets {
+    color: var(--rm-ink-2);
+}
+
+.cash-client-tickets {
+    font-size: var(--rm-text-sm);
+}
+
+.cash-client-amount {
+    text-align: right;
+    font-weight: 600;
+}
+
+.cash-pending-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    padding: 0 1rem 1rem;
+}
+
+.cash-pending-amount {
+    flex: 0 0 auto;
+    font-size: var(--rm-text-md-plus);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.cash-pending-chevron {
+    flex: 0 0 auto;
+    color: var(--rm-ink-2);
+}
+
+.cash-pending-head[aria-expanded="true"] .cash-pending-chevron {
+    color: var(--rm-orange);
+}
+
+.cash-pending-item .cash-payments {
+    margin: 0 1rem 0.875rem;
+}
+
+@media (max-width: 991.98px) {
+    .cash-page {
+        gap: 0.875rem;
+        margin: -1.125rem 0 -0.5rem;
+    }
+
+    .cash-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cash-payment {
+        grid-template-columns: 5.5rem minmax(0, 1fr) 5.5rem;
+        column-gap: 0.5rem;
+        padding: 0 0.75rem;
+    }
+
+    .cash-pending-item .cash-payments {
+        margin: 0 0 0.875rem;
+    }
+
+    .cash-page .panel-field > .bi-chevron-down {
+        display: none;
+    }
+
+    .cash-clients {
+        padding: 0 1rem 1rem;
+    }
+
+    .cash-client {
+        grid-template-columns: minmax(0, 1fr) 6.5rem;
+        grid-template-rows: auto auto;
+        padding: 0.375rem 0;
+    }
+
+    .cash-client-tickets {
+        grid-row: 2;
+    }
+
+    .cash-client-amount {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+    }
+
+    .cash-pending-top .panel-btn {
+        justify-content: center;
+        width: 100%;
+        height: 2.75rem;
+    }
+
+    .cash-pending-card .m-list {
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .cash-pending-card .cash-skeleton-table {
+        padding: 0 1rem 1rem;
+    }
+
+    .cash-toggle {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+}
+@media (max-width: 991.98px) {
+    .clients-lost-top {
+        padding: 1rem;
+    }
+
+    .clients-lost-top .panel-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .clients-lost .clients-list {
+        padding: 0 1rem 1rem;
+    }
+}
+
+/**
+ * «MÁS FILTROS» EN LISTAS (Clientes, Se pierden, Cobros). Mismo aspecto que el de Ventas; dentro de una tarjeta,
+ * el panel va con margen lateral para quedar alineado con la barra.
+ */
+.clients-filters-wrap .list-panel {
+    margin: 0 1.5rem 1.125rem;
+}
+
+.clients-status {
+    width: 11.5rem;
+}
+
+/* Campos numéricos de la barra: «Meses sin venir [6] a [24]», «Compras mínimas [3]». */
+.bar-number input {
+    flex: 0 0 2.75rem;
+    width: 2.75rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.bar-number-sep {
+    color: var(--rm-ink-2);
+    font-size: var(--rm-text-sm);
+}
+
+/* Cobros: barra de pendientes bajo el total y filtros de la tabla día a día. */
+.cash-pending-card .clients-filters {
+    padding-top: 0;
+}
+
+.cash-filtered strong {
+    font-weight: 600;
+    color: var(--rm-ink);
+}
+
+.cash-day-filters .panel-select {
+    width: 14rem;
+}
+
+.list-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+}
+
+@media (max-width: 991.98px) {
+    .clients-status,
+    .cash-day-filters .panel-select {
+        width: auto;
+    }
+
+    .bar-number.is-large input {
+        flex-basis: 3rem;
+        width: 3rem;
+        font-size: var(--rm-text-lg);
+    }
+
+    .cash-pending-card .cash-filters {
+        padding: 0 1rem 1rem;
+    }
+
+    .clients-lost-filters.clients-mobile {
+        padding: 0 1rem 1rem;
+    }
+}
+
+/* «Por persona» en Cobros: la fecha desde la que se debe (y lo perdido) bajo el nombre; paginación de 8. */
+.cash-client-main {
+    min-width: 0;
+}
+
+.cash-client-since {
+    font-size: var(--rm-text-xs-plus);
+    color: var(--rm-ink-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.cash-client {
+    padding: 0.375rem 0;
+}
+
+.cash-clients .data-foot {
+    padding: 0.75rem 0 0;
+    border-top: 0;
+}
+
+/* Revisión en el navegador (13/11/2026). Paginación del día a día de Cobros: dentro de la tarjeta, sin el padding lateral
+   de .data-foot, alineada con la tabla (como .expenses-tail en Gastos). */
+.cash-days-foot .data-foot {
+    padding: 0.875rem 0 0;
+}
+
+/* «Ocultar / Ver «Por persona»» en móvil: el icono separado del texto, como en «Filtros». */
+.cash-filters .m-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+@media (max-width: 991.98px) {
+    /* Cabecera de «Pendientes de cobro» y lista de tickets alineadas a 16 px, como la barra y «Por persona». */
+    .cash-pending-top {
+        padding: 1rem;
+    }
+
+    /* La lista de tickets ya no lleva borde (.cash-pending-card .m-list): sin el padding lateral de la fila, el texto
+       queda a 16 px del borde, como el resto de la tarjeta. */
+    .cash-pending-head {
+        padding-right: 0;
+        padding-left: 0;
+    }
+}
+
+/* Clientes, pestaña «Estadísticas» (F7, tanda 3). Ver DESIGN.md, «Clientes, estadísticas». */
+.stats-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.stats-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.stats-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+}
+
+.stats-year-field {
+    width: 11rem;
+}
+
+.stats-chart .is-clickable .recharts-bar-rectangle {
+    cursor: pointer;
+}
+
+.stats-chart {
+    height: 18.75rem;
+}
+
+.stats-chart .recharts-cartesian-axis-tick-value {
+    fill: var(--rm-ink-3);
+    font-size: var(--rm-text-2xs-plus);
+}
+
+.stats-foot {
+    font-size: var(--rm-text-xs-plus);
+    line-height: 1.5;
+    color: var(--rm-ink-3);
+}
+
+.stats-tooltip-line {
+    margin-top: 0.25rem;
+    padding-top: 0.375rem;
+    border-top: 1px solid var(--rm-line-soft);
+}
+
+.stats-sub {
+    font-size: var(--rm-text-xs-plus);
+    color: var(--rm-ink-2);
+}
+
+.stats-muted {
+    color: var(--rm-ink-2);
+}
+
+.stats-num {
+    align-items: flex-end;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.stats-rows {
+    gap: 0.875rem;
+}
+
+.stats-freq {
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 1fr) 6.5rem;
+    align-items: center;
+    gap: 0.875rem;
+    font-size: var(--rm-text-md);
+    font-variant-numeric: tabular-nums;
+}
+
+.stats-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 1rem 1.5rem;
+}
+
+.stats-share {
+    font-family: var(--rm-font-display);
+    font-weight: 400;
+    font-size: var(--rm-display-md);
+    line-height: 1;
+}
+
+.stats-table {
+    font-variant-numeric: tabular-nums;
+}
+
+.stats-table.is-paged {
+    min-height: calc(2.25rem + 8 * 3.25rem);
+}
+
+.stats-status-row,
+.stats-cohort-row {
+    display: grid;
+    align-items: center;
+    column-gap: 0.75rem;
+    min-height: 2.875rem;
+    border-top: 1px solid var(--rm-line-soft);
+    font-size: var(--rm-text-md);
+    white-space: nowrap;
+}
+
+.stats-status-row {
+    grid-template-columns: minmax(0, 1.6fr) 4.5rem 3.75rem 7.25rem 7.5rem;
+}
+
+.stats-cohort-row {
+    grid-template-columns: 4rem repeat(3, minmax(0, 1fr));
+    min-height: 3.25rem;
+}
+
+.stats-status-row > :nth-child(n + 2),
+.stats-cohort-row > :nth-child(n + 2) {
+    text-align: right;
+}
+
+.stats-status-row.is-head,
+.stats-cohort-row.is-head {
+    min-height: 2.25rem;
+    border-top: 0;
+    font-size: var(--rm-text-xs-plus);
+    font-weight: 600;
+    color: var(--rm-ink-2);
+}
+
+.stats-status-row {
+    padding: 0.375rem 0;
+}
+
+.stats-freq .stats-sub {
+    white-space: nowrap;
+}
+
+.stats-status-row.is-total {
+    font-weight: 600;
+}
+
+.stats-pages .data-foot {
+    padding: 0.875rem 0 0;
+}
+
+.stats-m-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 3.5rem;
+    padding: 0.625rem 0;
+    border-top: 1px solid var(--rm-line-soft);
+}
+
+.stats-m-item:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+@media (max-width: 991.98px) {
+    .stats-page {
+        gap: 0.875rem;
+    }
+
+    .stats-page .panel-card {
+        padding: 1rem;
+    }
+
+    .stats-chart {
+        height: 15rem;
+    }
+
+    .stats-chart .recharts-cartesian-axis-tick-value {
+        font-size: var(--rm-text-3xs);
+    }
+
+    .stats-freq {
+        grid-template-columns: 8.5rem minmax(0, 1fr) 5.25rem;
+        gap: 0.625rem;
+        font-size: var(--rm-text-sm-plus);
+    }
+
+    .stats-share {
+        font-size: var(--rm-display-sm);
+    }
+
+    .stats-cohort-row {
+        grid-template-columns: 3.25rem repeat(3, minmax(0, 1fr));
+        column-gap: 0.5rem;
+        font-size: var(--rm-text-sm-plus);
+    }
+}
+
+/* Clientes, «Estadísticas»: registradas y anónimas, y clientas en campañas (ideas 8 y 9). Ver DESIGN.md. */
+.groups-row,
+.campaigns-row {
+    display: grid;
+    align-items: center;
+    column-gap: 0.75rem;
+    min-height: 2.875rem;
+    padding: 0.375rem 0;
+    border-top: 1px solid var(--rm-line-soft);
+    font-size: var(--rm-text-md);
+    font-variant-numeric: tabular-nums;
+}
+
+.groups-row {
+    grid-template-columns: minmax(0, 1fr) 7rem 7rem;
+}
+
+.campaigns-row {
+    grid-template-columns: minmax(0, 1fr) 4.5rem 5rem 6.5rem;
+    min-height: 3.5rem;
+}
+
+.groups-row > :nth-child(n + 2),
+.campaigns-row > :nth-child(n + 2) {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.groups-row.is-head,
+.campaigns-row.is-head {
+    min-height: 2.25rem;
+    padding: 0;
+    border-top: 0;
+    font-size: var(--rm-text-xs-plus);
+    font-weight: 600;
+    color: var(--rm-ink-2);
+}
+
+.groups-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.groups-name .stats-sub {
+    white-space: normal;
+}
+
+.groups-cut {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.campaigns-table.is-paged {
+    min-height: calc(2.25rem + 10 * 3.5rem);
+}
+
+@media (max-width: 991.98px) {
+    .groups-row {
+        grid-template-columns: minmax(0, 1fr) 5.5rem 5.5rem;
+        column-gap: 0.5rem;
+        font-size: var(--rm-text-sm-plus);
+    }
+}
+
+/* Clientes, pestaña «Zonas» (F7, tanda 4). Reutiliza las clases .stats-*; aquí solo la tabla de poblaciones. */
+.zones-table.is-paged {
+    min-height: calc(2.25rem + 10 * 2.875rem);
+}
+
+.zones-city-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 5rem 4.5rem 4.5rem 6.5rem 4.5rem;
+    align-items: center;
+    column-gap: 0.75rem;
+    min-height: 2.875rem;
+    padding: 0.375rem 0;
+    border-top: 1px solid var(--rm-line-soft);
+    font-size: var(--rm-text-md);
+    white-space: nowrap;
+}
+
+.zones-city-row > :nth-child(n + 3) {
+    text-align: right;
+}
+
+.zones-city-row.is-head {
+    min-height: 2.25rem;
+    border-top: 0;
+    font-size: var(--rm-text-xs-plus);
+    font-weight: 600;
+    color: var(--rm-ink-2);
+}
+
+.zones-cut {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.zones-city-name {
+    min-width: 0;
+}
+
+.zones-city-name > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }

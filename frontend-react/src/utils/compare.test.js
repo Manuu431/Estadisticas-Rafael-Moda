@@ -190,6 +190,21 @@ describe('compareKpis', () => {
     const summaryA = { total: 200, profit: 80, units: 10, tickets: 4 };
     const summaryB = { total: 100, profit: 40, units: 5, tickets: 0 };
 
+    it('sin coste en un periodo, su beneficio es «no se sabe» y no hay variación', () => {
+        const empty = { coverage: 0, margin: null, profit: 0, hasEnoughCost: false };
+        const [, profit] = compareKpis({ ...summaryA, margin: empty }, summaryB);
+        expect(profit).toMatchObject({ a: null, b: 40, delta: null });
+    });
+
+    it('el beneficio lleva el texto del margen de cada periodo; sin margen del servidor, no hay texto', () => {
+        const full = { coverage: 1, margin: 0.4, profit: 80, hasEnoughCost: true };
+        const partial = { coverage: 0.5, margin: null, profit: 40, hasEnoughCost: false };
+        const [sales, profit] = compareKpis({ ...summaryA, margin: full }, { ...summaryB, margin: partial });
+        expect(profit.margin).toEqual({ a: 'margen 40,0 %', b: 'margen sobre el 50,0 % de las ventas' });
+        expect(sales.margin).toBeUndefined();
+        expect(compareKpis(summaryA, summaryB)[1].margin).toBeUndefined();
+    });
+
     it('da ventas, beneficio, prendas y ticket medio de los dos periodos', () => {
         const [sales, profit, units, ticket] = compareKpis(summaryA, summaryB);
         expect(sales).toMatchObject({ key: 'sales', a: 200, b: 100, kind: 'money' });

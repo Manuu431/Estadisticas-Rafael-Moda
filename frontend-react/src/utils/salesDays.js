@@ -35,7 +35,14 @@ export function groupByDay(rows, visible, dayTotals) {
 
 export const remainingCount = (total, visible) => Math.max(0, total - visible);
 
+const clean = (value) => (typeof value === 'string' ? value.trim() : '');
+export const NO_COLOR = 'Sin color';
+
+// Color y talla son de cada línea vendida (`color`, `size`) y pueden venir vacíos.
+export const lineColor = (item) => clean(item.color) || NO_COLOR;
+export const lineSize = (item) => clean(item.size) || '—';
+
 export const saleMeta = (item) =>
-    [item.brand, getValueLabel('section', item.section), item.size ? `T. ${item.size}` : '', item.units > 1 ? `${item.units} uds.` : '']
+    [item.brand, getValueLabel('section', item.section), clean(item.color), clean(item.size) ? `T. ${clean(item.size)}` : '', item.units > 1 ? `${item.units} uds.` : '']
         .filter(Boolean)
         .join(' · ');

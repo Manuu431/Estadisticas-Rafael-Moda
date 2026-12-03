@@ -31,6 +31,11 @@ describe('panelParams', () => {
         expect(panelParams({ ...EMPTY_PANEL, profitTo: '-5' })).toEqual({ profit_max: '-5' });
     });
 
+    it('la franja (mañana / tarde) va como dayPart; vacía, no se manda', () => {
+        expect(panelParams({ ...EMPTY_PANEL, dayPart: 'afternoon' })).toEqual({ dayPart: 'afternoon' });
+        expect(EMPTY_PANEL.dayPart).toBe('');
+    });
+
     it('ignora los espacios en blanco', () => {
         expect(panelParams({ ...EMPTY_PANEL, family: '  ', priceFrom: ' ' })).toEqual({});
     });

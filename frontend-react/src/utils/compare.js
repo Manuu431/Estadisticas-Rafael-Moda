@@ -1,11 +1,13 @@
 import { addDays, addMonths, addYears, differenceInCalendarDays, differenceInCalendarMonths, differenceInCalendarYears, endOfMonth, format, isBefore, parseISO, startOfDay, startOfMonth, startOfYear, subYears } from 'date-fns';
 import { SHORT_MONTHS, apiDate, formatShortDay } from './dates.js';
 import { previousEdition } from './campaigns.js';
+import { marginView } from './margin.js';
 
 export const COMPARE_MODES = [
     { value: 'dates', label: 'Fechas' },
     { value: 'campaigns', label: 'Campañas' },
-    { value: 'seasons', label: 'Temporadas' }
+    { value: 'seasons', label: 'Temporadas' },
+    { value: 'dayParts', label: 'Mañana y tarde' }
 ];
 
 export const COMPARE_BUCKETS = [
@@ -105,10 +107,14 @@ export const deltaPercent = (a, b) => (b > 0 ? (a / b - 1) * 100 : null);
 
 export function compareKpis(a, b) {
     const ticket = (summary) => (summary.tickets > 0 ? summary.total / summary.tickets : 0);
-    const kpi = (key, label, kind, valueA, valueB) => ({ key, label, kind, a: valueA, b: valueB, delta: deltaPercent(valueA, valueB) });
+    const kpi = (key, label, kind, valueA, valueB) => ({ key, label, kind, a: valueA, b: valueB, delta: valueA === null || valueB === null ? null : deltaPercent(valueA, valueB) });
+    // Sin ningún coste conocido el beneficio no es 0: no se sabe (null). Si el servidor no manda margen, se deja como llega.
+    const profit = (summary) => ('margin' in summary && marginView(summary.margin).kind === 'none' ? null : summary.profit);
+    // Texto del margen de cada periodo (misma regla de cobertura que Inicio y Gastos); sin margen del servidor no se inventa.
+    const profitMargin = (x, y) => ('margin' in x && 'margin' in y ? { margin: { a: marginView(x.margin).text, b: marginView(y.margin).text } } : {});
     return [
         kpi('sales', 'Ventas', 'money', a.total, b.total),
-        kpi('profit', 'Beneficio', 'money', a.profit, b.profit),
+        { ...kpi('profit', 'Beneficio', 'money', profit(a), profit(b)), ...profitMargin(a, b) },
         kpi('units', 'Prendas vendidas', 'number', a.units, b.units),
         kpi('ticket', 'Ticket medio', 'money', ticket(a), ticket(b))
     ];

@@ -1,4 +1,4 @@
-export const EMPTY_PANEL = { family: '', size: '', color: '', priceFrom: '', priceTo: '', profitFrom: '', profitTo: '' };
+export const EMPTY_PANEL = { family: '', size: '', color: '', priceFrom: '', priceTo: '', profitFrom: '', profitTo: '', dayPart: '' };
 
 const PARAMS = {
     family: 'family',
@@ -7,7 +7,8 @@ const PARAMS = {
     priceFrom: 'unit_price_min',
     priceTo: 'unit_price_max',
     profitFrom: 'profit_min',
-    profitTo: 'profit_max'
+    profitTo: 'profit_max',
+    dayPart: 'dayPart'
 };
 
 export function panelParams(panel) {

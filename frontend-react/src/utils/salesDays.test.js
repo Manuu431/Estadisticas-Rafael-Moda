@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayTitle, groupByDay, remainingCount, saleMeta, sortLatestFirst } from './salesDays.js';
+import { dayTitle, groupByDay, lineColor, lineSize, remainingCount, saleMeta, sortLatestFirst } from './salesDays.js';
 
 const sale = (id, soldAt, amount = '10.00', extra = {}) => ({ id, sold_at: soldAt, sale_date: soldAt.slice(0, 10), amount, ...extra });
 
@@ -107,7 +107,26 @@ describe('saleMeta', () => {
         expect(saleMeta({ brand: 'Lois', section: 'hombre', size: '44', units: 2 })).toBe('Lois · Hombre · T. 44 · 2 uds.');
     });
 
+    it('pone el color de la línea entre la sección y la talla, y se lo salta si falta', () => {
+        expect(saleMeta({ brand: 'Lois', section: 'mujer', color: 'Marino', size: 'M', units: 1 })).toBe('Lois · Mujer · Marino · T. M');
+        expect(saleMeta({ brand: 'Lois', section: 'mujer', color: null, size: null, units: 1 })).toBe('Lois · Mujer');
+        expect(saleMeta({ brand: 'Lois', section: 'mujer', color: '  ', size: ' ', units: 1 })).toBe('Lois · Mujer');
+    });
+
     it('se salta la talla si no hay', () => {
         expect(saleMeta({ brand: 'Lois', section: 'mujer', size: '', units: 1 })).toBe('Lois · Mujer');
+    });
+});
+describe('lineColor y lineSize', () => {
+    it('sin color dice «Sin color» y sin talla un guion', () => {
+        expect(lineColor({ color: null })).toBe('Sin color');
+        expect(lineColor({ color: '  ' })).toBe('Sin color');
+        expect(lineSize({ size: '' })).toBe('—');
+        expect(lineSize({})).toBe('—');
+    });
+
+    it('con dato, lo devuelve recortado', () => {
+        expect(lineColor({ color: ' Marino ' })).toBe('Marino');
+        expect(lineSize({ size: 'XL' })).toBe('XL');
     });
 });

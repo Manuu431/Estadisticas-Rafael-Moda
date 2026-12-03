@@ -198,7 +198,7 @@ function yearCuts(range, buckets) {
 
 const CUTS = { month: monthCuts, year: yearCuts };
 
-export function expensesTable(grain, buckets, range) {
+export function expensesTable(grain, buckets, range, { hideShare = false, hideProfit = false } = {}) {
     if (buckets.length === 0) return { rows: [], note: '' };
     const cuts = CUTS[grain]?.(range, buckets) ?? new Map();
     const note = buckets.filter((item) => cuts.has(item.key)).map((item) => `* ${item.name}, ${cuts.get(item.key)}.`).join(' ');
@@ -212,10 +212,10 @@ export function expensesTable(grain, buckets, range) {
         name: rowName(item) + (cuts.has(item.key) ? '*' : ''),
         amount: formatEurosRound(item.amount),
         cost: formatEurosRound(item.cost),
-        profit: formatEurosRound(item.profit),
-        share: item.amount > 0 ? formatShare(item.profit, item.amount) : '—',
-        low: isLow(item.margin),
-        loss: item.profit < 0
+        profit: hideProfit ? '—' : formatEurosRound(item.profit),
+        share: item.amount > 0 && !hideShare ? formatShare(item.profit, item.amount) : '—',
+        low: !hideShare && isLow(item.margin),
+        loss: !hideProfit && item.profit < 0
     }));
     return { rows, note };
 }

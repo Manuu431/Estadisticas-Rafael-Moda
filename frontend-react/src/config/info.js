@@ -1,6 +1,7 @@
 export const MENU_ITEMS = [
   { name: 'Inicio', path: '/', element: 'ControlPanel', icon: 'bi bi-grid' },
   { name: 'Ventas', path: '/ventas', element: 'Sales', icon: 'bi bi-bag', group: 'Análisis' },
+  { name: 'Cobros', path: '/cobros', element: 'Cash', icon: 'bi bi-cash-coin', group: 'Análisis' },
   { name: 'Clientes', path: '/clientes', element: 'Clients', icon: 'bi bi-people', group: 'Análisis' },
   { name: 'Comparativa', path: '/comparativa', element: 'Comparative', icon: 'bi bi-arrow-left-right', group: 'Análisis' },
   { name: 'Gastos', path: '/gastos', element: 'Expenses', icon: 'bi bi-receipt', group: 'Análisis' },

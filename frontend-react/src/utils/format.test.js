@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatClientsRegistered, formatEuros, formatEurosSigned, formatMoney, formatNumber, formatPercent, percentDirection, formatSalesLines, formatShare, formatUnits } from './format.js';
+import { formatClientsRegistered, formatDate, formatEuros, formatEurosSigned, formatFraction, formatMoney, formatNumber, formatPercent, formatRefreshMoment, formatTickets, percentDirection, formatSalesLines, formatShare, formatUnits } from './format.js';
 
 describe('formatEuros', () => {
     it('agrupa los miles también con cuatro cifras', () => {
@@ -97,5 +97,40 @@ describe('porcentajes que se redondean a cero', () => {
         expect(percentDirection(-0.04)).toBe('flat');
         expect(percentDirection(0.05)).toBe('up');
         expect(percentDirection(-0.06)).toBe('down');
+    });
+});
+describe('formatDate', () => {
+    it('pasa YYYY-MM-DD a día/mes/año sin tocar zonas horarias', () => {
+        expect(formatDate('2026-10-03')).toBe('03/10/2026');
+        expect(formatDate('2026-10-03 18:15:00')).toBe('03/10/2026');
+    });
+
+    it('sin fecha, guion', () => {
+        expect(formatDate(null)).toBe('—');
+    });
+});
+
+describe('formatFraction', () => {
+    it('una fracción 0..1 pasa a porcentaje con un decimal', () => {
+        expect(formatFraction(0.25)).toBe('25,0 %');
+        expect(formatFraction(0.0244)).toBe('2,4 %');
+        expect(formatFraction(0)).toBe('0,0 %');
+    });
+});
+
+describe('formatTickets', () => {
+    it('singular y plural', () => {
+        expect(formatTickets(1)).toBe('1 ticket');
+        expect(formatTickets(1234)).toBe('1.234 tickets');
+    });
+});
+
+describe('formatRefreshMoment', () => {
+    it('hoy se dice «hoy a las HH:MM»', () => {
+        expect(formatRefreshMoment('2026-10-27 09:05:44', '2026-10-27')).toBe('hoy a las 09:05');
+    });
+
+    it('otro día lleva la fecha', () => {
+        expect(formatRefreshMoment('2026-10-26 23:30:00', '2026-10-27')).toBe('26/10/2026 a las 23:30');
     });
 });

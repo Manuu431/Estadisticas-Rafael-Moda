@@ -80,4 +80,28 @@ describe('FieldDropdown', () => {
         fireEvent.click(toggle);
         expect(screen.getByText('1 jul – 31 ago')).toBeInTheDocument();
     });
+
+    it('con id lo pone en el botón, para que una etiqueta externa apunte a él', () => {
+        render(
+            <>
+                <label htmlFor="campo-talla">Talla</label>
+                <FieldDropdown id="campo-talla" label="Talla" showLabel={false} value="" options={OPTIONS} onChange={vi.fn()} />
+            </>
+        );
+        const toggle = screen.getByRole('button', { name: 'Talla: Todas' });
+        expect(toggle).toHaveAttribute('id', 'campo-talla');
+        expect(screen.getByText('Talla', { selector: 'label' })).toHaveAttribute('for', toggle.id);
+    });
+
+    it('sin id no pone atributo id', () => {
+        const { toggle } = setup();
+        expect(toggle).not.toHaveAttribute('id');
+    });
+
+    it('desactivado no se abre', () => {
+        const { toggle } = setup({ disabled: true });
+        expect(toggle).toBeDisabled();
+        fireEvent.click(toggle);
+        expect(screen.queryByRole('option')).not.toBeInTheDocument();
+    });
 });

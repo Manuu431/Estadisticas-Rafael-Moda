@@ -391,6 +391,19 @@ describe('expensesTable', () => {
         expect(LOW_MARGIN).toBe(42);
     });
 
+    it('sin margen fiable, el % de cada fila es un guion y nunca marca «margen bajo»', () => {
+        const range = { from: '2026-01-01', to: '2026-01-31' };
+        const buckets = expensesBuckets('month', { range, rows: [row('2026-01', 1000, 0)] }, today);
+        const result = expensesTable('month', buckets, range, { hideShare: true });
+        expect(result.rows[0]).toMatchObject({ share: '—', low: false });
+    });
+
+    it('sin ningún coste conocido, el beneficio de la fila es un guion, no un 0 inventado', () => {
+        const range = { from: '2026-01-01', to: '2026-01-31' };
+        const buckets = expensesBuckets('month', { range, rows: [row('2026-01', 1000, 1000)] }, today);
+        expect(expensesTable('month', buckets, range, { hideShare: true, hideProfit: true }).rows[0]).toMatchObject({ profit: '—', loss: false });
+    });
+
     it('va del mes más reciente al más antiguo', () => {
         const result = table('month', { from: '2026-01-01', to: '2026-03-31' }, []);
         expect(result.rows.map((item) => item.key)).toEqual(['2026-03', '2026-02', '2026-01']);

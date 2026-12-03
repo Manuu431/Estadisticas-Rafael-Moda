@@ -1,23 +1,9 @@
+import FieldDropdown from './FieldDropdown.jsx';
 import { SALES_PERIODS, customPeriodError, isDateFieldInvalid, setDateField } from '../utils/salesPeriod.js';
-
-function InlineSelect({ name, label, value, options, onChange, className }) {
-    return (
-        <label className={`panel-field is-labelled ${className}`}>
-            <span className="panel-field-label">{label}</span>
-            <select name={name} value={value} onChange={(event) => onChange(event.target.value)}>
-                {options.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-            </select>
-            <i className="bi bi-chevron-down" aria-hidden="true" />
-        </label>
-    );
-}
 
 export function PeriodSelect({ period, onChange }) {
     return (
-        <InlineSelect
-            name="period"
+        <FieldDropdown
             label="Periodo"
             value={period.key}
             options={SALES_PERIODS}
@@ -29,7 +15,7 @@ export function PeriodSelect({ period, onChange }) {
 
 export function BrandSelect({ brands, value, onChange }) {
     const options = [{ value: '', label: 'Todas' }, ...brands.map((brand) => ({ value: brand, label: brand }))];
-    return <InlineSelect name="brand" label="Marca" value={value} options={options} onChange={onChange} className="panel-field-brand" />;
+    return <FieldDropdown label="Marca" value={value} options={options} onChange={onChange} className="panel-field-brand" />;
 }
 
 export function SearchField({ value, onChange, large = false, placeholder = 'Buscar prenda o color', label = 'Buscar ventas', className = 'panel-field-search' }) {
