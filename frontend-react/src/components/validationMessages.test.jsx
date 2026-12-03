@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import TypeDialog from './TypeDialog.jsx';
 import EditionDialog from './EditionDialog.jsx';
+import Login from '../pages/Login.jsx';
 
 vi.mock('../utils/useIsMobile.js', () => ({ useIsMobile: () => false }));
 
@@ -38,5 +40,12 @@ describe('mensajes de validación en español', () => {
         fireEvent.change(field('expenses'), { target: { name: 'expenses', value: '99999999' } });
         fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
         expect(await screen.findByText('Los gastos no pueden superar los 9.999.999.')).toBeInTheDocument();
+    });
+
+    it('Login: correo y contraseña vacíos', async () => {
+        render(<MemoryRouter><Login /></MemoryRouter>);
+        fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+        expect(await screen.findByText('Escribe tu correo electrónico.')).toBeInTheDocument();
+        expect(screen.getByText('Escribe tu contraseña.')).toBeInTheDocument();
     });
 });

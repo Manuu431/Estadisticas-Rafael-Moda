@@ -33,8 +33,8 @@ function Login() {
             password: '',
         },
         validationSchema: Yup.object({
-            email: Yup.string().required('El correo es requerido'),
-            password: Yup.string().required('La contraseña es requerida'),
+            email: Yup.string().required('Escribe tu correo electrónico.'),
+            password: Yup.string().required('Escribe tu contraseña.'),
         }),
         onSubmit: async (values, { setSubmitting, setStatus }) => {
             setStatus('');
