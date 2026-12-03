@@ -4,14 +4,14 @@ import DialogField from './DialogField.jsx';
 import DialogShell from './DialogShell.jsx';
 
 const validationSchema = Yup.object().shape({
-    name: Yup.string().required('El nombre es obligatorio').min(3).max(50),
-    start_date: Yup.date().required('La fecha de inicio es obligatoria').typeError('Fecha inválida'),
+    name: Yup.string().required('Escribe el nombre.').min(3, 'El nombre debe tener al menos 3 caracteres.').max(50, 'El nombre no puede tener más de 50 caracteres.'),
+    start_date: Yup.date().required('Elige la fecha de inicio.').typeError('Elige la fecha de inicio.'),
     end_date: Yup.date()
-        .required('La fecha de fin es obligatoria')
-        .typeError('Fecha inválida')
-        .min(Yup.ref('start_date'), 'La fecha de fin debe ser posterior'),
-    expenses: Yup.number().typeError('Debe ser un número').max(9999999, 'No puede superar los 9.999.999').nullable(),
-    profits: Yup.number().typeError('Debe ser un número').max(9999999, 'No puede superar los 9.999.999').nullable(),
+        .required('Elige la fecha de finalización.')
+        .typeError('Elige la fecha de finalización.')
+        .min(Yup.ref('start_date'), 'La fecha de finalización no puede ser anterior a la de inicio.'),
+    expenses: Yup.number().typeError('Los gastos deben ser un número.').max(9999999, 'Los gastos no pueden superar los 9.999.999.').nullable(),
+    profits: Yup.number().typeError('Los beneficios deben ser un número.').max(9999999, 'Los beneficios no pueden superar los 9.999.999.').nullable(),
 });
 
 const EMPTY = { name: '', start_date: '', end_date: '', expenses: '', profits: '' };
