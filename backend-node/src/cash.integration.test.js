@@ -62,11 +62,11 @@ before(async () => {
     'INSERT INTO tickets (source_year, source_code, sold_at, client_id, total, pending) VALUES (?, ?, ?, ?, ?, ?)',
     [year, code, soldAt, clientId, total, pending]
   );
-  // Cada línea con su número: (ticket_id, source_line) es única en el esquema.
-  let lineNumber = 0;
+  // Each line gets its own source_line: (ticket_id, source_line) is unique, and a ticket can have several lines.
+  let lineNo = 0;
   const line = (ticketId, productId, units, amount) => insert(
     'INSERT INTO sale_lines (ticket_id, source_line, product_id, units, unit_price, amount) VALUES (?, ?, ?, ?, ?, ?)',
-    [ticketId, ++lineNumber, productId, units, Math.abs(amount), amount]
+    [ticketId, ++lineNo, productId, units, Math.abs(amount), amount]
   );
   let n = 0;
   const pay = (ticketId, paidOn, method, amount) => insert(
