@@ -192,16 +192,34 @@ y `backend-node/src/utils/clientProfile.js` (ningún otro paquete toca el backen
 Pasar en `port-tienda` todos los tests de los dos proyectos, lint y build; recorrer todas las pantallas en escritorio y
 375 px con el seed; repetir las capturas del README; borrar este archivo o dejarlo como registro.
 
-## Decisiones que tiene que tomar Manuel
+## Decisiones de Manuel (tomadas el 03/12/2026)
 
-1. **Producción (Aiven):** el esquema nuevo no es compatible con la base actual. Propuesta: desactivar el Cron, cargar
-   `schema.sql` y `seed.sql` (borra y regenera la demo; todos los datos son inventados) y desplegar el backend con la tarea
-   diaria ya adaptada (paquete 6). Crear el admin de producción con un hash propio, como dice `docs/despliegue.md`.
-2. **Columnas `source_*`:** se han dejado para que el backend se copie tal cual de la tienda. Alternativa: renombrarlas
-   (`number`, `line_number`, `code`), a costa de que cada port futuro necesite adaptar SQL.
-3. **«Clientas»:** varias pantallas de la tienda hablan en femenino («Clientas en campañas», «Ver más clientas»). Se ha
-   dejado igual; si en la demo se prefiere neutro, es un cambio de textos y de tests.
-4. **Interruptor de pantallas** (`config/features.js`): fuera. Si se quiere poder esconder pantallas en la demo, se trae.
+Regla general: la versión pública sigue lo que hace el proyecto real de la tienda.
+
+1. **Producción (Aiven):** se reconstruye la base de la demo con el esquema y el seed nuevos al desplegar. Lo hace Manuel
+   a mano siguiendo «Paso a producción del esquema de la tienda» en `docs/despliegue.md` (parar el Cron, cargar
+   `schema.sql` y `seed.sql`, cambiar el admin del seed por uno propio, desplegar, comprobar y volver a activar el Cron).
+   Ningún agente toca Aiven ni Vercel.
+2. **Columnas `source_*`:** se quedan como en la tienda, para que el backend se siga portando tal cual.
+3. **«Clientas»:** se queda en femenino, como en la tienda.
+4. **Interruptor de pantallas** (`config/features.js`) y **límite de intentos del login en memoria:** fuera. En la demo se
+   ven todas las pantallas y el límite del login lo pone el Firewall de Vercel (`docs/despliegue.md`).
+
+## Paquete 6 (hecho, rama `port-p6`)
+
+- Login como en la tienda (commit `652ddcc` del repo privado): sesión de 12 horas (`TOKEN_TTL_SECONDS`, también el token
+  de la demo), hash ficticio para que un correo que no existe tarde lo mismo que una contraseña mala, y topes de longitud
+  de correo y contraseña. `npm audit fix` en el backend. Del mismo commit no se trae lo de la instalación en Windows, el ETL
+  ni el `.env.example` de la tienda (el frontend de la sesión de 12 horas ya estaba en la base). De `b8e23b3`, el
+  `openTestConnection` ya estaba; se usa también en `clientGroups.integration.test.js`.
+- Ventas que aún no han llegado: `/cash`, `/pending` y la ficha leen `tickets` y `payments` con la regla de `v_sales`
+  (`HAS_HAPPENED` en `utils/salesRules.js`), con tests de integración.
+- Actualización diaria adaptada al esquema nuevo con las reglas del seed (`RULES` de `generate_seed.js`): tickets
+  numerados, clientes registrados y nuevos, pagos, pagos a cuenta y sus restos, devoluciones, horario de mañana y tarde y
+  ediciones de este año y del que viene. Fuera las migraciones viejas de `db/migrations/` (con la recarga sobran).
+- Revisión de seguridad: la ruta del Cron se cierra con un `CRON_SECRET` de menos de 16 caracteres. Pendiente fuera del
+  paquete: `npm audit` del frontend (4 altas y 1 crítica, se arreglan con `npm audit fix`) y una CSP en
+  `frontend-react/vercel.json`.
 
 Nota para la tienda: `cash.integration.test.js` daba un error de clave duplicada con el esquema completo (dos líneas
 con `source_line = 1` en el mismo ticket); ya está corregido en `main` (`8f2c3ae`) y aquí se copió esa versión.

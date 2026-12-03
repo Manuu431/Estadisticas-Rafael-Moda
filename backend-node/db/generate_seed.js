@@ -564,4 +564,11 @@ if (require.main === module) {
   console.log(`ventas ${revenue.toFixed(2)} € · pendiente de cobro ${pending.toFixed(2)} €`);
 }
 
-module.exports = { buildSeed, toSql };
+// The daily demo update (src/utils/dailyDemoData.js) generates each new day with these same rules, so the days it adds
+// look like the ones in the seed.
+const RULES = {
+  DAILY_BASE, AVG_TICKET, REGISTERED_SHARE, MONTH_WEIGHT, YEAR_FACTOR, DOW_WEIGHT, FAIR_SATURDAY, MORNING_SLOTS, AFTERNOON_SLOTS,
+  PAYMENT_STYLES, REFUND_METHODS, FAIRS, FIRST_NAMES, SURNAMES, TOWNS, isSalePeriod, lineCents
+};
+
+module.exports = { buildSeed, toSql, RULES };

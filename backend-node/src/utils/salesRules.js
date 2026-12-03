@@ -32,6 +32,11 @@ const SOLD_UNITS = `COALESCE(SUM(CASE WHEN ${IS_SOLD_ITEM} THEN v.units END), 0)
 const IS_PURCHASE = "v.kind IN ('product', 'service') AND v.units > 0";
 const SALE_TICKETS = `COUNT(DISTINCT CASE WHEN ${IS_PURCHASE} THEN v.ticket_id END)`;
 
+// The same rule as v_sales, for the queries that read `tickets` (alias `t`) directly (payments, pending, the client
+// profile): a sale whose time has not come yet does not exist. The daily demo update writes the whole day in the
+// morning (docs/actualizacion-diaria-datos-demo.md), so without this a 19:00 sale and its payment would show at 9:00.
+const HAS_HAPPENED = 't.sold_at <= NOW()';
+
 // Talla y color vacíos son una categoría propia y con nombre, no una fila en blanco.
 const SIZE_NAME = "COALESCE(NULLIF(TRIM(v.size), ''), 'Sin talla')";
 const COLOR_NAME = "COALESCE(NULLIF(TRIM(v.color), ''), 'Sin color')";
@@ -75,4 +80,4 @@ const buildListSummary = (row) => ({
   margin: buildMargin({ garmentAmount: row.garment_amount, garmentAmountWithCost: row.garment_amount_with_cost, profit: row.profit })
 });
 
-module.exports = { IS_SALE, IS_PRODUCT, IS_SOLD_ITEM, IS_RETURN, IS_PURCHASE, SOLD_UNITS, SALE_TICKETS, SIZE_NAME, COLOR_NAME, GARMENT_AMOUNT, GARMENT_AMOUNT_WITH_COST, MARGIN_SUMS, buildSummary, buildListSummary };
+module.exports = { IS_SALE, IS_PRODUCT, IS_SOLD_ITEM, IS_RETURN, IS_PURCHASE, SOLD_UNITS, SALE_TICKETS, HAS_HAPPENED, SIZE_NAME, COLOR_NAME, GARMENT_AMOUNT, GARMENT_AMOUNT_WITH_COST, MARGIN_SUMS, buildSummary, buildListSummary };

@@ -1,10 +1,12 @@
 # Estadísticas — Rafael Moda
 
-Panel de estadísticas para una tienda de ropa: ventas, gastos, clientes, comparativas entre periodos y planificación de campañas y temporadas. Empezó como proyecto final del ciclo de Desarrollo de Aplicaciones Web (DAW) y lo he rehecho entero para mi portfolio, con el negocio real de mi familia como punto de partida.
+Panel de estadísticas para una tienda de ropa: ventas, cobros, gastos, clientes, comparativas entre periodos y planificación de campañas y temporadas. Empezó como proyecto final del ciclo de Desarrollo de Aplicaciones Web (DAW) y lo he rehecho entero para mi portfolio, con el negocio real de mi familia como punto de partida. Una versión privada de la misma aplicación funciona en la tienda con sus datos; esta es la pública, con los mismos cambios y datos inventados.
 
 **Demo:** https://estadisticas-rafael-moda.vercel.app — pulsa «Entrar en modo demo». Todos los datos son inventados y la demo es de solo lectura.
 
 ## Capturas
+
+> Las capturas son de la versión anterior a las pantallas de Cobros y Clientes; se repetirán con la versión actual.
 
 ![Inicio en escritorio](docs/capturas/inicio-escritorio.webp)
 
@@ -21,22 +23,30 @@ Panel de estadísticas para una tienda de ropa: ventas, gastos, clientes, compar
 
 ## Qué hace
 
-- **Inicio:** resumen de hoy, de la semana y del mes, con comparación con el año anterior, marca más vendida, campañas y gráfica del año acumulado.
-- **Ventas:** tabla con búsqueda, periodo, marca, sección, familia, talla, color, precio y beneficio. Paginada en el servidor.
-- **Clientes:** listado con filtros por provincia y ciudad.
-- **Comparativa:** dos periodos (fechas, campañas o temporadas) lado a lado, por días, semanas, meses o años y desglosados por marca, familia, sección, talla o color.
+- **Inicio:** resumen de hoy, de la semana y del mes, con comparación con el año anterior, devoluciones, marca más vendida, campañas, lo cobrado y lo pendiente de cobro y gráfica del año acumulado. Filtros por sección (mujer, hombre, unisex) y por franja (mañana o tarde).
+- **Modo privacidad:** Inicio abre con los importes difuminados y un botón los enseña; así se puede tener la pantalla abierta delante de la clientela sin enseñar las cifras.
+- **Ventas:** tabla con búsqueda, periodo, marca, sección, familia, talla, color, precio, beneficio y franja. Paginada en el servidor. Cada línea con su color y talla; las devoluciones en negativo y las líneas sin coste marcadas como tales.
+- **Margen con cobertura:** si parte de las prendas no tiene coste, el margen no se inventa: se dice sobre qué parte de las ventas está calculado, o que no hay datos suficientes.
+- **Cobros:** lo cobrado cada día frente a lo vendido, por forma de pago (efectivo, tarjeta, Bizum…), con devoluciones y vales aparte, y los tickets pendientes de cobro con sus pagos (pagos a cuenta y resto otro día).
+- **Clientes:** listado con compras y estado de cada cliente (habitual, en riesgo, perdida, nueva, ocasional, sin compras), «Se pierden» (las que hace tiempo que no vienen), estadísticas (cohortes por año, frecuencia, concentración, registradas frente a anónimas y clientas en campañas), zonas por población y código postal, y la ficha de cada cliente con sus tickets, prendas y pagos.
+- **Comparativa:** dos periodos (fechas, campañas o temporadas) lado a lado, por días, semanas, meses o años y desglosados por marca, familia, sección, talla o color. También «Mañana y tarde» (solo de lunes a viernes, que es cuando abre por la tarde).
 - **Gastos:** ingresos, coste de la mercancía y beneficio por día, semana, mes o año.
-- **Calendario:** campañas y cambios de temporada en una rejilla mensual.
-- **Campañas y temporadas:** tipos y ediciones anuales, con generación automática de los años pendientes.
+- **Calendario:** campañas y cambios de temporada en una rejilla mensual, hasta el año que viene.
+- **Campañas y temporadas:** tipos y ediciones anuales, con generación automática de los años pendientes; una edición se puede saltar y un tipo puede dejar de repetirse.
 - Diseño propio, adaptado a móvil (menos de 992 px) y a escritorio.
+
+### Los datos de la demo
+
+Los genera `backend-node/db/generate_seed.js` desde 2020 hasta hoy, todos inventados: unos 9.800 tickets, 486 clientes con su historia (llegan, vienen más o menos y a veces dejan de venir), pagos con varias formas, pagos a cuenta y pendientes, devoluciones, arreglos, ferias de stock en fin de semana y un horario de mañana y tarde. Cada mañana una tarea programada añade el día con las mismas reglas, y las ventas aparecen según pasa la hora ([docs/actualizacion-diaria-datos-demo.md](docs/actualizacion-diaria-datos-demo.md)).
 
 ## Tecnología
 
 | Parte | Stack |
 |---|---|
 | Frontend | React 19, Vite, React Router, React Bootstrap y Bootstrap Icons, Recharts, Formik y Yup, Axios, date-fns |
+| Frontend: tipografía | Figtree e Instrument Serif en local (`@fontsource`) |
 | Backend | Node.js 24, Express 5, MySQL (`mysql2`), JWT, bcrypt |
-| Pruebas y calidad | Vitest y Testing Library, ESLint |
+| Pruebas y calidad | Vitest y Testing Library (frontend), `node:test` con pruebas de integración contra un MySQL de pruebas (backend), ESLint |
 | Despliegue | Vercel (frontend y API, Cron para la actualización diaria de la demo y Firewall para limitar los intentos de login) y Aiven (MySQL) |
 
 Las estadísticas no se calculan en el navegador: el frontend pide a la API agregados ya sumados (`/api/statistics/...`) y las fechas de los periodos se calculan en el cliente (`frontend-react/src/utils/dates.js`, con tests). El SQL solo suma.
@@ -87,12 +97,20 @@ cd frontend-react && npm test
 cd backend-node && npm test
 ```
 
+Las pruebas de integración del backend (`*.integration.test.js`) necesitan una base de datos vacía con el esquema cargado y
+cuyo nombre acabe en `_test` (`DB_TEST_NAME` en `.env`). Cada prueba trabaja en una transacción y la deshace al final; sin
+esa base de datos, o sin MySQL, se saltan.
+
 Más ESLint en los dos proyectos con `npm run lint`.
 
 ## Seguridad
 
-- Contraseñas con bcrypt y sesión con JWT (HS256, con caducidad).
+- Contraseñas con bcrypt y sesión con JWT (HS256) de 12 horas; al caducar, el navegador vuelve al login.
+- Un correo que no existe tarda lo mismo en responder que una contraseña mala: el tiempo no dice qué cuentas existen.
+- Todo el SQL lleva parámetros (`?`); lo que llega de la petición nunca se pega en la consulta.
 - El modo demo solo permite GET, HEAD y OPTIONS.
+- Las respuestas no llevan datos de contacto de clientes (la base ni siquiera guarda teléfono, NIF ni correo).
+- La tarea diaria solo se puede lanzar con el secreto del Cron (`CRON_SECRET`, de 16 caracteres o más).
 - CORS limitado al dominio del frontend.
 - Los secretos van en variables de entorno, nunca en el repositorio (consulta `.env.example`).
 - Consulta [docs/despliegue.md](docs/despliegue.md) para el límite de intentos del login y la política de datos de la demo.
