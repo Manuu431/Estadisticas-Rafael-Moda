@@ -8,7 +8,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
-const mysql = require('mysql2/promise');
+const { openTestConnection } = require('./utils/testDb');
 
 const DB_NAME = process.env.DB_TEST_NAME;
 if (DB_NAME && !/_test$/.test(DB_NAME)) throw new Error('DB_TEST_NAME must end in _test');
@@ -30,19 +30,12 @@ const insert = async (sql, values) => (await connection.query(sql, values))[0].i
 
 before(async () => {
   if (skip) return;
-  try {
-    connection = await mysql.createConnection({
-      host: process.env.DB_HOST,
-      port: Number(process.env.DB_PORT) || 3306,
-      user: process.env.DB_USER,
-      password: process.env.DB_PASSWORD,
-      database: DB_NAME,
-      dateStrings: true
-    });
-  } catch (err) {
-    skip = `MySQL not available (${err.code})`;
+  const opened = await openTestConnection(DB_NAME);
+  if (opened.skip) {
+    skip = opened.skip;
     return;
   }
+  connection = opened.connection;
   await connection.beginTransaction();
   const fakePool = { query: (...args) => connection.query(...args) };
   const dbPath = require.resolve('./config/db');
