@@ -3,7 +3,10 @@ const { SECTIONS } = require('../utils/sections');
 const { filterColumns, normalizeDecimalFields } = require('../utils/columns');
 const { formatDateISO, periodLabel, buildPeriodInserts, validateType, isFrozen, parseType, planTypeUpdate } = require('../utils/dates');
 
-const WINDOW = 'v.sold_at >= p.start_date AND v.sold_at < DATE_ADD(p.end_date, INTERVAL 1 DAY)';
+const { IS_SALE } = require('../utils/salesRules');
+
+// Las líneas de cobro (payment) no son venta: no entran ni en el beneficio ni en el reparto del gasto por sección.
+const WINDOW = `v.sold_at >= p.start_date AND v.sold_at < DATE_ADD(p.end_date, INTERVAL 1 DAY) AND ${IS_SALE}`;
 const PROFIT_SUM = `ROUND(COALESCE((SELECT SUM(v.profit) FROM v_sales v WHERE ${WINDOW}), 0), 2)`;
 const SECTION_PROFIT_SUM = `ROUND(COALESCE((SELECT SUM(v.profit) FROM v_sales v WHERE ${WINDOW} AND v.section = ?), 0), 2)`;
 const SECTION_SHARE = `COALESCE((SELECT SUM(CASE WHEN v.section = ? THEN v.amount END) / NULLIF(SUM(v.amount), 0) FROM v_sales v WHERE ${WINDOW}), 0)`;
@@ -192,22 +195,36 @@ const removeType = (kind) => async (req, res, next) => {
   }
 };
 
+// Crea las ediciones que faltan (hasta el año que viene) de todos los tipos de un `kind`. Devuelve cuántas creó.
+const syncKind = async (kind) => {
+  const [types] = await pool.query('SELECT * FROM period_types WHERE kind = ?', [kind]);
+  const [existing] = await pool.query(
+    'SELECT p.period_type_id, YEAR(p.start_date) AS year FROM periods p JOIN period_types t ON t.id = p.period_type_id WHERE t.kind = ?',
+    [kind]
+  );
+  const existingKeys = new Set(existing.map((row) => `${row.period_type_id}-${row.year}`));
+  let created = 0;
+  for (const type of types) {
+    created += await generateEditions(type, existingKeys);
+  }
+  return created;
+};
+
 const syncTypes = (kind) => async (req, res, next) => {
   try {
-    const [types] = await pool.query('SELECT * FROM period_types WHERE kind = ?', [kind]);
-    const [existing] = await pool.query(
-      'SELECT p.period_type_id, YEAR(p.start_date) AS year FROM periods p JOIN period_types t ON t.id = p.period_type_id WHERE t.kind = ?',
-      [kind]
-    );
-    const existingKeys = new Set(existing.map((row) => `${row.period_type_id}-${row.year}`));
-    let created = 0;
-    for (const type of types) {
-      created += await generateEditions(type, existingKeys);
-    }
+    const created = await syncKind(kind);
     res.json({ message: `${kind} editions up to date.`, created });
   } catch (err) {
     next(err);
   }
 };
 
-module.exports = { listPeriods, createPeriod, updatePeriod, skipPeriod, removePeriod, listTypes, createType, updateType, removeType, syncTypes };
+// Al arrancar el servidor y una vez al día (index.js): así el año que viene ya está en el Calendario sin tener que
+// pulsar «Generar años pendientes». Un fallo aquí no tumba el servidor: se registra el código y se sigue.
+const syncAllKinds = async () => {
+  const created = {};
+  for (const kind of ['campaign', 'season']) created[kind] = await syncKind(kind);
+  return created;
+};
+
+module.exports = { listPeriods, createPeriod, updatePeriod, skipPeriod, removePeriod, listTypes, createType, updateType, removeType, syncTypes, syncAllKinds };

@@ -5,9 +5,9 @@ const { buildPeriodInserts, validateType, isFrozen, parseType, planTypeUpdate } 
 const today = new Date(2026, 9, 22);
 const season = { id: 3, first_year: 2024, repeats: 1, last_year: null, start_day: 1, start_month: 3, end_day: 30, end_month: 9 };
 
-test('un tipo que se repite genera una edición por año hasta el actual', () => {
+test('un tipo que se repite genera una edición por año hasta el año que viene', () => {
   const years = buildPeriodInserts(season, undefined, today).map((row) => row[1].slice(0, 4));
-  assert.deepEqual(years, ['2024', '2025', '2026']);
+  assert.deepEqual(years, ['2024', '2025', '2026', '2027']);
 });
 
 test('un tipo que no se repite solo genera la de su primer año', () => {
@@ -23,7 +23,7 @@ test('last_year corta la repetición y no se crean años posteriores', () => {
 test('los años ya existentes o saltados no se vuelven a crear', () => {
   const existing = new Set(['3-2025']);
   const years = buildPeriodInserts(season, existing, today).map((row) => row[1].slice(0, 4));
-  assert.deepEqual(years, ['2024', '2026']);
+  assert.deepEqual(years, ['2024', '2026', '2027']);
 });
 
 test('una edición que cruza de año termina en el año siguiente', () => {

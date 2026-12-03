@@ -17,9 +17,12 @@ const editionDates = (type, year) => {
   return [formatDateISO(buildDate(year, type.start_month, type.start_day)), formatDateISO(buildDate(endYear, type.end_month, type.end_day))];
 };
 
+// Se crean las ediciones hasta el año que viene (11/11/2026: para ver todo el año siguiente en el Calendario y en
+// las próximas campañas de Inicio), sin pasar de last_year.
 const buildPeriodInserts = (type, existingKeys, today = new Date()) => {
   const inserts = [];
-  const limit = type.last_year ? Math.min(type.last_year, today.getFullYear()) : today.getFullYear();
+  const nextYear = today.getFullYear() + 1;
+  const limit = type.last_year ? Math.min(type.last_year, nextYear) : nextYear;
   const lastYear = type.repeats ? limit : type.first_year;
   for (let year = type.first_year; year <= lastYear; year++) {
     if (existingKeys && existingKeys.has(`${type.id}-${year}`)) continue;

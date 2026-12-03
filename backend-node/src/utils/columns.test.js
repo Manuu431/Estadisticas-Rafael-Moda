@@ -19,6 +19,11 @@ test('las columnas exactas que ya existían siguen igual', () => {
   for (const column of ['size', 'section', 'brand', 'family', 'color']) assert.ok(exactColumns.includes(column));
 });
 
+test('kind y source_code se comparan exactos: «ZZ-1» no debe traer también «ZZ-10»', () => {
+  assert.ok(exactColumns.includes('kind'));
+  assert.ok(exactColumns.includes('source_code'));
+});
+
 test('los clientes salen ordenados por nombre y, a igualdad, por id', () => {
   assert.equal(orderBy.clients, '`name`, `id`');
   assert.equal(orderBy.sales, undefined);
