@@ -219,8 +219,9 @@ const syncTypes = (kind) => async (req, res, next) => {
   }
 };
 
-// Al arrancar el servidor y una vez al día (index.js): así el año que viene ya está en el Calendario sin tener que
-// pulsar «Generar años pendientes». Un fallo aquí no tumba el servidor: se registra el código y se sigue.
+// En la tienda se llama al arrancar el servidor y una vez al día. Aquí (Vercel, sin servidor que arranque) no se usa:
+// las ediciones de este año y del que viene las crea cada día la actualización diaria de la demo
+// (utils/dailyDemoData.js, buildMissingEditions). Se deja igual que en la tienda para que el port siga siendo directo.
 const syncAllKinds = async () => {
   const created = {};
   for (const kind of ['campaign', 'season']) created[kind] = await syncKind(kind);

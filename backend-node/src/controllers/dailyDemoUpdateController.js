@@ -1,8 +1,12 @@
 const crypto = require('node:crypto');
 const { dailyProcessDate, buildCatalog, buildDailySales, buildMissingEditions } = require('../utils/dailyDemoData');
 
+// The Cron sends `Authorization: Bearer <CRON_SECRET>`. A missing or short secret (under 16 characters, see
+// docs/actualizacion-diaria-datos-demo.md) closes the endpoint instead of leaving it easy to guess.
+const MIN_SECRET_LENGTH = 16;
+
 const isAuthorized = (authorization, secret) => {
-  if (!secret || typeof authorization !== 'string') return false;
+  if (typeof secret !== 'string' || secret.length < MIN_SECRET_LENGTH || typeof authorization !== 'string') return false;
   const expected = Buffer.from(`Bearer ${secret}`);
   const received = Buffer.from(authorization);
   return expected.length === received.length && crypto.timingSafeEqual(expected, received);

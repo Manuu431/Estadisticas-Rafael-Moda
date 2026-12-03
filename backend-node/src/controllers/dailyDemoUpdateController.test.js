@@ -51,11 +51,14 @@ const run = (connection, now = new Date('2026-12-04T07:00:00Z')) => runDailyDemo
 const statements = (connection, pattern) => connection.calls.filter(([sql]) => pattern.test(sql));
 
 test('CRON authorization requires a matching bearer token and secret', () => {
-  assert.equal(isAuthorized('Bearer secret-value', 'secret-value'), true);
-  assert.equal(isAuthorized('Bearer secret-value', ''), false);
-  assert.equal(isAuthorized('secret-value', 'secret-value'), false);
-  assert.equal(isAuthorized('Bearer other', 'secret-value'), false);
-  assert.equal(isAuthorized(undefined, 'secret-value'), false);
+  const secret = 'a-long-cron-secret-value';
+  assert.equal(isAuthorized(`Bearer ${secret}`, secret), true);
+  assert.equal(isAuthorized('Bearer ', ''), false);
+  assert.equal(isAuthorized(secret, secret), false);
+  assert.equal(isAuthorized('Bearer other', secret), false);
+  assert.equal(isAuthorized(undefined, secret), false);
+  // A short secret closes the endpoint even when the header matches.
+  assert.equal(isAuthorized('Bearer short-secret', 'short-secret'), false);
 });
 
 test('without the secret the endpoint answers 401 and does not touch the database', async () => {
