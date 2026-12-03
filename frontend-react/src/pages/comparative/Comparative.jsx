@@ -25,6 +25,8 @@ import {
 import { apiDate, formatShortRange } from '../../utils/dates.js';
 import { salesPeriodRange } from '../../utils/salesPeriod.js';
 import { useIsMobile } from '../../utils/useIsMobile.js';
+import DayPartFilter from '../../components/DayPartFilter.jsx';
+import { DAY_PARTS_MODE, DAY_PARTS_NAMES, compareDayPartParams } from '../../utils/dayParts.js';
 
 const COMPARE_URL = DATABASE_TABLES.statistics.compare;
 const NO_PICKS = { a: '', b: '' };
@@ -44,25 +46,32 @@ function Comparative({ title }) {
     const [mode, setMode] = useState('campaigns');
     const [picks, setPicks] = useState({ campaigns: NO_PICKS, seasons: NO_PICKS });
     const [dates, setDates] = useState(() => defaultDates(today));
+    const [dayPartsDates, setDayPartsDates] = useState(() => defaultDates(today).a);
+    const [dayPart, setDayPart] = useState('');
+    const isDayParts = mode === DAY_PARTS_MODE;
     const [bucket, setBucket] = useState('week');
     const [group, setGroup] = useState('brand');
-    const list = useFetch(mode === 'dates' ? null : DATABASE_TABLES[mode].endpoint, DATES_ONLY);
+    const list = useFetch(mode === 'dates' || mode === DAY_PARTS_MODE ? null : DATABASE_TABLES[mode].endpoint, DATES_ONLY);
     const started = useMemo(
         () => (list.data ?? []).filter((item) => item.start_date <= apiDate(today)),
         [list.data, today]
     );
     const { a, b } = useMemo(() => {
         if (mode === 'dates') return { a: datesPeriod(dates.a, today), b: datesPeriod(dates.b, today) };
+        if (mode === DAY_PARTS_MODE) {
+            const period = datesPeriod(dayPartsDates, today);
+            return period ? { a: { ...period, name: DAY_PARTS_NAMES.legendA }, b: { ...period, name: DAY_PARTS_NAMES.legendB } } : { a: null, b: null };
+        }
         const fallback = defaultPair(started, today);
         const picked = picks[mode];
         const first = started.find((item) => String(item.id) === picked.a) ?? fallback.a;
         const second = started.find((item) => String(item.id) === picked.b) ?? (first ? previousEdition(started, first) : null);
         return { a: first ? asPeriod(first) : null, b: second ? asPeriod(second) : null };
-    }, [mode, dates, picks, started, today]);
+    }, [mode, dates, dayPartsDates, picks, started, today]);
     const ready = Boolean(a && b);
     const request = useFetch(
         ready ? COMPARE_URL : null,
-        ready ? { aFrom: a.from, aTo: a.to, bFrom: b.from, bTo: b.to } : undefined
+        ready ? { aFrom: a.from, aTo: a.to, bFrom: b.from, bTo: b.to, ...compareDayPartParams(mode, dayPart) } : undefined
     );
     const state = compareState({
         ready,
@@ -71,7 +80,7 @@ function Comparative({ title }) {
         listLoading: list.loading,
         listError: list.error
     });
-    const names = ready ? comparePeriodNames(a, b) : null;
+    const names = ready ? (isDayParts ? DAY_PARTS_NAMES : comparePeriodNames(a, b)) : null;
     const options = started.map((item) => ({
         value: String(item.id),
         label: item.name,
@@ -109,7 +118,7 @@ function Comparative({ title }) {
         }));
         return (
             <>
-                <CompareKpis kpis={compareKpis(periodA.summary, periodB.summary)} shortB={names.shortB} isMobile={isMobile} />
+                <CompareKpis kpis={compareKpis(periodA.summary, periodB.summary)} shortB={names.shortB} inB={names.inB} isMobile={isMobile} />
                 <div className="compare-main">
                     <section className="panel-card compare-card">
                         <div className="compare-card-head is-chart">
@@ -140,7 +149,7 @@ function Comparative({ title }) {
                             </span>
                             <Segments label="Desglosar por" options={COMPARE_GROUPS} value={group} onChange={setGroup} className="d-flex compare-segs" />
                         </div>
-                        <CompareBreakdown key={`${group}-${a.from}-${a.to}-${b.from}-${b.to}`} rows={breakdown[group]} group={group} names={names} isMobile={isMobile} />
+                        <CompareBreakdown key={`${group}-${a.from}-${a.to}-${b.from}-${b.to}-${mode}-${dayPart}`} rows={breakdown[group]} group={group} names={names} isMobile={isMobile} />
                     </section>
                 </div>
             </>
@@ -148,10 +157,14 @@ function Comparative({ title }) {
     })();
     return (
         <div className="compare-page">
-            <header className="d-flex flex-column panel-heading">
-                <span className="panel-period">Dos periodos, uno al lado del otro</span>
-                <h1 className="m-0 panel-title">{title}</h1>
-            </header>
+            <div className="compare-head">
+                <header className="d-flex flex-column panel-heading">
+                    <span className="panel-period">Dos periodos, uno al lado del otro</span>
+                    <h1 className="m-0 panel-title">{title}</h1>
+                </header>
+                {/* In «Mañana y tarde» the mode already fixes the day part (A mornings, B afternoons), so the filter is hidden. */}
+                {isDayParts ? null : <DayPartFilter value={dayPart} onChange={setDayPart} className="is-plus panel-head-segs" />}
+            </div>
             <ComparePeriods
                 mode={mode}
                 onModeChange={setMode}
@@ -161,6 +174,8 @@ function Comparative({ title }) {
                 onChoose={choose}
                 dates={dates}
                 onDatesChange={changeDates}
+                dayPartsDates={dayPartsDates}
+                onDayPartsDatesChange={setDayPartsDates}
             />
             {content}
         </div>

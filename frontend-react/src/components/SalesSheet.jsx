@@ -1,3 +1,5 @@
+import FieldDropdown from './FieldDropdown.jsx';
+import { PanelDayPart } from './SalesPanelFields.jsx';
 import { SALES_PERIODS, customPeriodError, isDateFieldInvalid, setDateField } from '../utils/salesPeriod.js';
 
 const toOptions = (values) => values.map((value) => ({ value, label: value }));
@@ -6,13 +8,7 @@ function SheetSelect({ id, label, value, options, onChange }) {
     return (
         <div className="sheet-field">
             <label className="sheet-label" htmlFor={id}>{label}</label>
-            <span className="panel-field is-large is-plain">
-                <select id={id} name={id} value={value} onChange={(event) => onChange(event.target.value)}>
-                    {options.map((option) => (
-                        <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                </select>
-            </span>
+            <FieldDropdown id={id} label={label} showLabel={false} large value={value} options={options} onChange={onChange} />
         </div>
     );
 }
@@ -104,6 +100,7 @@ function SalesSheet({ period, onPeriodChange, applyError, brands, brand, onBrand
                     { key: 'to', type: 'number', placeholder: 'Hasta', ariaLabel: 'Beneficio (€), hasta', value: panel.profitTo, onChange: set('profitTo') }
                 ]}
             />
+            <PanelDayPart large value={panel.dayPart} onChange={set('dayPart')} />
         </div>
     );
 }

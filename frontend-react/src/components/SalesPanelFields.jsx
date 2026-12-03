@@ -1,16 +1,12 @@
+import FieldDropdown from './FieldDropdown.jsx';
+import DayPartFilter from './DayPartFilter.jsx';
+
 function PanelSelect({ id, label, allLabel, value, options, onChange }) {
+    const items = [{ value: '', label: allLabel }, ...options.map((option) => ({ value: option, label: option }))];
     return (
         <div className="sales-panel-field">
             <label className="sales-panel-label" htmlFor={id}>{label}</label>
-            <span className="panel-field is-plain">
-                <select id={id} name={id} value={value} onChange={(event) => onChange(event.target.value)}>
-                    <option value="">{allLabel}</option>
-                    {options.map((option) => (
-                        <option key={option} value={option}>{option}</option>
-                    ))}
-                </select>
-                <i className="bi bi-chevron-down" aria-hidden="true" />
-            </span>
+            <FieldDropdown id={id} label={label} showLabel={false} value={value} options={items} onChange={onChange} />
         </div>
     );
 }
@@ -47,6 +43,16 @@ function PanelRange({ id, label, from, to, onFromChange, onToChange }) {
     );
 }
 
+// Day-part filter: the usual segmented control, with its label on top like the other panel fields.
+export function PanelDayPart({ value, onChange, large = false }) {
+    return (
+        <div className={large ? 'sheet-field' : 'sales-panel-field'}>
+            <span className={large ? 'sheet-label' : 'sales-panel-label'}>Franja</span>
+            <DayPartFilter value={value} onChange={onChange} className="sales-daypart" />
+        </div>
+    );
+}
+
 function SalesPanelFields({ panel, options, onChange }) {
     const set = (field) => (value) => onChange({ ...panel, [field]: value });
     return (
@@ -56,6 +62,7 @@ function SalesPanelFields({ panel, options, onChange }) {
             <PanelSelect id="panel-color" label="Color" allLabel="Todos" value={panel.color} options={options.colors} onChange={set('color')} />
             <PanelRange id="panel-price" label="Precio de venta (€)" from={panel.priceFrom} to={panel.priceTo} onFromChange={set('priceFrom')} onToChange={set('priceTo')} />
             <PanelRange id="panel-profit" label="Beneficio (€)" from={panel.profitFrom} to={panel.profitTo} onFromChange={set('profitFrom')} onToChange={set('profitTo')} />
+            <PanelDayPart value={panel.dayPart} onChange={set('dayPart')} />
         </>
     );
 }

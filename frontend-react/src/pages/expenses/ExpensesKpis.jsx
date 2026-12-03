@@ -1,3 +1,5 @@
+import { capitalize } from '../../utils/format.js';
+import { marginView, profitText } from '../../utils/margin.js';
 import { expensesKpis } from '../../utils/expenses.js';
 
 function ExpensesKpis({ totals, compact }) {
@@ -11,7 +13,7 @@ function ExpensesKpis({ totals, compact }) {
             value: kpis.cost,
             note: `Lo que costó la ropa vendida · ${kpis.costShare}${compact ? '' : ' de lo ingresado'}`
         },
-        { key: 'profit', label: 'Beneficio', value: kpis.profit, tone: kpis.loss ? ' text-negative' : ' text-positive', note: `Te quedas con el ${kpis.profitShare} de cada venta` }
+        { key: 'profit', label: 'Beneficio', value: profitText(totals.margin, totals.profit), tone: kpis.loss ? ' text-negative' : ' text-positive', note: capitalize(marginView(totals.margin).text) }
     ];
     const content = (block) => (
         <>
