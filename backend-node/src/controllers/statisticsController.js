@@ -2,7 +2,7 @@ const pool = require('../config/db');
 const { SECTIONS } = require('../utils/sections');
 const { mergeBreakdown } = require('../utils/compare');
 const { readBy, groupExpression, buildExpenses } = require('../utils/expenses');
-const { IS_SALE, IS_PRODUCT, IS_SOLD_ITEM, IS_RETURN, IS_PURCHASE, SOLD_UNITS, SALE_TICKETS, SIZE_NAME, COLOR_NAME, MARGIN_SUMS, buildSummary } = require('../utils/salesRules');
+const { IS_SALE, IS_PRODUCT, IS_SOLD_ITEM, IS_RETURN, IS_PURCHASE, SOLD_UNITS, SALE_TICKETS, HAS_HAPPENED, SIZE_NAME, COLOR_NAME, MARGIN_SUMS, buildSummary } = require('../utils/salesRules');
 const { buildMargin } = require('../utils/margin');
 const { buildRegisteredVsAnonymous } = require('../utils/clientSales');
 const { readCashRange, buildCash, madridToday, lostCutoff, readAll, buildPending } = require('../utils/cash');
@@ -269,9 +269,10 @@ const getClients = async (req, res, next) => {
 // Qué forma de pago es dinero: utils/cashRules.js. Las cuentas: utils/cash.js. Aquí solo hay SQL fijo con `?`.
 
 // Pagos por día y forma, por el día del PAGO (un resto contado cuenta el día que entra, no el de la venta).
+// Only payments of sales that have already happened (HAS_HAPPENED, the same rule as v_sales).
 const PAYMENTS_BY_DAY = `SELECT p.paid_on AS date, p.method, ROUND(SUM(p.amount), 2) AS amount
-  FROM payments p
-  WHERE p.paid_on BETWEEN ? AND ?
+  FROM payments p JOIN tickets t ON t.id = p.ticket_id
+  WHERE p.paid_on BETWEEN ? AND ? AND ${HAS_HAPPENED}
   GROUP BY p.paid_on, p.method
   ORDER BY p.paid_on, p.method`;
 
@@ -293,27 +294,27 @@ const getCash = async (req, res, next) => {
 // GET /api/statistics/pending?all=0|1: tickets con algo pendiente de cobro hoy (tickets.pending > 0). Lo de hace más de
 // dos años se da por perdido: no suma en el total y sin `all` no sale. Del cliente, solo el nombre (nada de teléfono,
 // NIF ni email: la tabla ni los tiene). De cada ticket, sus prendas (nombre, talla, color, unidades e importe).
-// LIVE es texto fijo; la fecha de corte va siempre como `?`.
+// LIVE es texto fijo; la fecha de corte va siempre como `?`. A sale whose time has not come yet owes nothing (HAS_HAPPENED).
 const LIVE = ' AND t.sold_at >= ?';
 const PENDING_TOTALS = `SELECT ROUND(COALESCE(SUM(CASE WHEN t.sold_at >= ? THEN t.pending END), 0), 2) AS live,
          ROUND(COALESCE(SUM(CASE WHEN t.sold_at < ? THEN t.pending END), 0), 2) AS lost,
          COUNT(CASE WHEN t.sold_at < ? THEN 1 END) AS lostCount
-  FROM tickets t WHERE t.pending > 0`;
+  FROM tickets t WHERE t.pending > 0 AND ${HAS_HAPPENED}`;
 const pendingTickets = (onlyLive) => `SELECT t.id, DATE(t.sold_at) AS date, t.source_code AS number, t.client_id AS clientId,
          c.name AS client, t.total, t.pending
   FROM tickets t LEFT JOIN clients c ON c.id = t.client_id
-  WHERE t.pending > 0${onlyLive ? LIVE : ''}
+  WHERE t.pending > 0 AND ${HAS_HAPPENED}${onlyLive ? LIVE : ''}
   ORDER BY t.sold_at, t.id`;
 const pendingPayments = (onlyLive) => `SELECT p.ticket_id, p.paid_on AS date, p.method, p.amount
   FROM payments p JOIN tickets t ON t.id = p.ticket_id
-  WHERE t.pending > 0${onlyLive ? LIVE : ''}
+  WHERE t.pending > 0 AND ${HAS_HAPPENED}${onlyLive ? LIVE : ''}
   ORDER BY p.ticket_id, p.paid_on, p.id`;
 const pendingItems = (onlyLive) => `SELECT sl.ticket_id, pr.name, sl.size, sl.color, sl.units, sl.amount
   FROM sale_lines sl
   JOIN tickets t ON t.id = sl.ticket_id
   JOIN products pr ON pr.id = sl.product_id
   JOIN families f ON f.id = pr.family_id
-  WHERE t.pending > 0 AND f.kind = 'product'${onlyLive ? LIVE : ''}
+  WHERE t.pending > 0 AND ${HAS_HAPPENED} AND f.kind = 'product'${onlyLive ? LIVE : ''}
   ORDER BY sl.ticket_id, sl.id`;
 
 const getPending = async (req, res, next) => {

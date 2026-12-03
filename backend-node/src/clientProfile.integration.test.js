@@ -76,6 +76,13 @@ before(async () => {
     'INSERT INTO payments (ticket_id, source_line, paid_on, method, amount) VALUES (?, 1, ?, 3, 180), (?, 1, ?, 102, -50)',
     [ids.t1, '1992-05-01', ids.t3, '1993-07-01']
   );
+  // A sale whose time has not come yet (the daily demo update writes the whole day in the morning): hidden everywhere.
+  ids.future = await insert(
+    'INSERT INTO tickets (source_year, source_code, sold_at, client_id, total, pending) VALUES (2099, 1, ?, ?, 90, 60)',
+    ['2099-06-01 19:00:00', ids.ana]
+  );
+  await line(ids.future, dress, 1, 90, 'S', 'Rojo');
+  await connection.query('INSERT INTO payments (ticket_id, source_line, paid_on, method, amount) VALUES (?, 1, ?, 3, 30)', [ids.future, '2099-06-01']);
 });
 
 after(async () => {
@@ -107,6 +114,14 @@ test('ficha: cifras, años, lo que compra y tickets con sus líneas (sin cobros)
   assert.deepEqual(body.tickets[2].payments, [{ date: '1992-05-01', method: 'A cuenta', amount: 180 }]);
   assert.deepEqual(body.tickets.map((ticket) => ticket.cashed), [-50, 0, 180]);
   assert.deepEqual(body.tickets[2].items.map((item) => [item.family, item.section]), [['ZZ92 Vestidos', 'mujer'], ['ZZ92 Arreglo', 'unisex']]);
+});
+
+test('profile: a sale whose time has not come yet does not show (no ticket, no payment, nothing pending)', async (t) => {
+  if (skip) return t.skip(skip);
+  const { body } = await call(clients.getProfile, { id: String(ids.ana) });
+  assert.ok(!body.tickets.some((ticket) => ticket.id === ids.future));
+  assert.equal(body.summary.lastPurchase, '1993-06-01');
+  assert.deepEqual(body.pending, { total: 0, tickets: 0, lostTotal: 30, lostCount: 1 });
 });
 
 test('ficha de una clienta sin compras: 200 con listas vacías', async (t) => {

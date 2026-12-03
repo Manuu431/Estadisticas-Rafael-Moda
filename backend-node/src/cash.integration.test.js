@@ -110,6 +110,12 @@ before(async () => {
   ids.recent = await ticket(1980, 1, `${ids.recentDate} 18:00:00`, 40, 40, ana);
   await line(ids.recent, dress, 1, 40);
   await line(ids.recent, paymentProduct, 1, 0.01);
+
+  // A sale whose time has not come yet (the daily demo update writes the whole day in the morning): v_sales hides it,
+  // so its payments and what it still owes must not show either.
+  ids.future = await ticket(2099, 1, '2099-06-01 19:00:00', 90, 60, ana);
+  await line(ids.future, dress, 1, 90);
+  await pay(ids.future, '2099-06-01', 3, 30);
 });
 
 after(async () => {
@@ -183,6 +189,17 @@ test('/pending (all=0 o sin all): sin los perdidos, que solo cuentan en lostTota
     const { body } = await call(statistics.getPending, query);
     assert.deepEqual(body.tickets.map((ticket) => ticket.id), [ids.recent]);
     assert.deepEqual([body.total, body.lostTotal, body.lostCount], [40, 90, 2]);
+  }
+});
+
+test('/cash and /pending ignore sales whose time has not come yet (sold_at after NOW())', async (t) => {
+  if (skip) return t.skip(skip);
+  const { body: cash } = await call(statistics.getCash, { from: '2099-06-01', to: '2099-06-01' });
+  assert.deepEqual([cash.totals.sold, cash.totals.cashed, cash.totals.cash, cash.totals.other], [0, 0, 0, 0]);
+  for (const query of [{}, { all: '1' }]) {
+    const { body } = await call(statistics.getPending, query);
+    assert.ok(!body.tickets.some((ticket) => ticket.id === ids.future), JSON.stringify(query));
+    assert.equal(body.total, 40);
   }
 });
 

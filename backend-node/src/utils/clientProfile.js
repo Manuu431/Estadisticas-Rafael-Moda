@@ -7,7 +7,7 @@
 // es un entero positivo y que va siempre como parámetro `?`. Las columnas de los rankings salen de una lista cerrada.
 //
 // Reglas: las de siempre (utils/salesRules.js), así que «Compras», «Total» y «Última compra» cuadran con la lista.
-const { IS_SALE, IS_PRODUCT, IS_SOLD_ITEM, IS_RETURN, IS_PURCHASE, SOLD_UNITS, SALE_TICKETS, SIZE_NAME, COLOR_NAME } = require('./salesRules');
+const { IS_SALE, IS_PRODUCT, IS_SOLD_ITEM, IS_RETURN, IS_PURCHASE, SOLD_UNITS, SALE_TICKETS, HAS_HAPPENED, SIZE_NAME, COLOR_NAME } = require('./salesRules');
 const { clientStatus } = require('./clientStatus');
 const { paymentsByTicket, cashedOf } = require('./cash');
 
@@ -63,9 +63,10 @@ const groupQuery = ({ column, only }) => `SELECT ${column} AS name, ROUND(SUM(v.
   FROM v_sales v WHERE v.client_id = ? AND ${only}
   GROUP BY ${column}`;
 
-// Todos sus tickets, del más reciente al más antiguo.
+// Todos sus tickets, del más reciente al más antiguo. Tickets, lines and payments read `tickets` directly, so they
+// carry the v_sales rule by hand: a sale whose time has not come yet does not show (HAS_HAPPENED).
 const TICKETS = `SELECT t.id, DATE(t.sold_at) AS date, t.source_code AS number, t.total, t.pending
-  FROM tickets t WHERE t.client_id = ?
+  FROM tickets t WHERE t.client_id = ? AND ${HAS_HAPPENED}
   ORDER BY t.sold_at DESC, t.id DESC`;
 
 // Las líneas de esos tickets, sin los cobros de apartados (no son venta): así suman el total del ticket.
@@ -76,14 +77,14 @@ const LINES = `SELECT l.ticket_id, p.name, b.name AS brand, f.name AS family, p.
   JOIN products p ON p.id = l.product_id
   JOIN brands b ON b.id = p.brand_id
   JOIN families f ON f.id = p.family_id
-  WHERE t.client_id = ? AND f.kind <> 'payment'
+  WHERE t.client_id = ? AND ${HAS_HAPPENED} AND f.kind <> 'payment'
   ORDER BY l.ticket_id, l.source_line, l.id`;
 
 // Los pagos de esos tickets (F9: a cuenta, resto contado, tarjeta…), como en los pendientes de Cobros.
 const PAYMENTS = `SELECT p.ticket_id, p.paid_on AS date, p.method, p.amount
   FROM payments p
   JOIN tickets t ON t.id = p.ticket_id
-  WHERE t.client_id = ?
+  WHERE t.client_id = ? AND ${HAS_HAPPENED}
   ORDER BY p.ticket_id, p.paid_on, p.id`;
 
 // Un año por fila desde el de la primera compra hasta el de hoy; los años sin nada, a 0 (un hueco también dice algo).
