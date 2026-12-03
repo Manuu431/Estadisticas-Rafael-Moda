@@ -1,13 +1,16 @@
+import { Private } from '../../../components/PrivateData.jsx';
 import { useMemo } from 'react';
 import { format, differenceInCalendarDays, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { campaignProgress, currentCampaign, nextCampaigns, previousEdition, remainingLabel } from '../../../utils/campaigns.js';
-import { formatCompactRange } from '../../../utils/dates.js';
-import { formatEuros, formatEurosSigned } from '../../../utils/format.js';
+import { formatEurosSigned } from '../../../utils/format.js';
 import { SECTION_LABELS } from '../../../config/labels.js';
 import { CardError, Skeleton } from './CardState.jsx';
 
-const UPCOMING = 2;
+// Una sola lista de campañas por fecha (11/11/2026): la que está en curso, si la hay, primero y marcada «En curso»;
+// después las siguientes hasta LIST_SIZE. Las ediciones del año que viene ya existen (el servidor las crea), así que
+// en diciembre también salen las de enero.
+const LIST_SIZE = 4;
 
 function daysAway(days) {
     if (days === 0) return 'empieza hoy';
@@ -18,95 +21,76 @@ function daysAway(days) {
 function CampaignsSkeleton() {
     return (
         <div className="d-flex flex-column gap-3 flex-grow-1">
-            <Skeleton className="is-box" />
-            <div className="d-flex flex-column gap-3 mt-auto">
-                <Skeleton className="w-25" />
-                {[0, 1].map((slot) => <Skeleton key={slot} className="is-stat" />)}
-            </div>
+            {Array.from({ length: LIST_SIZE }, (_, slot) => <Skeleton key={slot} className="is-stat" />)}
         </div>
     );
 }
 
-function CurrentCampaign({ campaign, today, section }) {
-    const progress = campaignProgress(campaign, today);
+function DateChip({ date }) {
     return (
-        <div className="d-flex flex-column gap-3 campaign-current">
-            <div className="d-flex align-items-start justify-content-between gap-3">
-                <div className="d-flex flex-column gap-2">
-                    <span className="d-inline-flex align-items-center gap-2 align-self-start campaign-pill">
-                        <span className="campaign-dot" />En curso
-                    </span>
-                    <span className="campaign-name">{campaign.type_name}</span>
-                    <span className="panel-muted">
-                        {formatCompactRange(parseISO(campaign.start_date), parseISO(campaign.end_date))} · día {progress.day} de {progress.total}
-                    </span>
-                </div>
-                <span className="fw-semibold text-nowrap panel-note">{remainingLabel(progress.remaining)}</span>
-            </div>
-            <span className="panel-track is-thin d-block">
-                <span className="panel-fill d-block" style={{ '--w': `${progress.percent}%` }} />
+        <span className="d-flex flex-column align-items-center justify-content-center panel-date-chip">
+            <span className="fw-semibold lh-1">{format(parseISO(date), 'd')}</span>
+            <span className="mt-1 panel-label">{format(parseISO(date), 'MMM', { locale: es })}</span>
+        </span>
+    );
+}
+
+function Row({ item, last }) {
+    const { campaign, current, previous, days, progress } = item;
+    return (
+        <div className={`d-flex align-items-center gap-3 py-3${last ? ' pb-0' : ' panel-divider-bottom'}`}>
+            <DateChip date={campaign.start_date} />
+            <span className="d-flex flex-column gap-1 flex-grow-1 overflow-hidden">
+                <span className="fw-semibold text-truncate">{campaign.type_name}</span>
+                {/* Se parte en dos líneas en vez de cortarse: con la pastilla «En curso» al lado, a 1440 px «hasta hoy» se perdía. */}
+                <span className="panel-muted">
+                    {current ? (
+                        <>{remainingLabel(progress.remaining)} · <Private>{formatEurosSigned(campaign.profits, { round: true })}</Private><span className="d-none d-lg-inline"> de beneficio hasta hoy</span></>
+                    ) : previous ? (
+                        <>La última vez: <Private>{formatEurosSigned(previous.profits, { round: true })}</Private><span className="d-none d-lg-inline"> de beneficio</span></>
+                    ) : 'Primera edición'}
+                </span>
             </span>
-            <div className="row g-3">
-                <div className="col-4 d-flex flex-column gap-1">
-                    <span className="panel-muted">Gastos</span>
-                    <span className="fw-semibold">{formatEuros(campaign.expenses)}</span>
-                </div>
-                <div className="col-4 d-flex flex-column gap-1">
-                    <span className="panel-muted">Beneficio</span>
-                    <span className="fw-semibold">{formatEuros(campaign.profits)}</span>
-                </div>
-                <div className="col-4 d-flex flex-column gap-1">
-                    <span className="panel-muted">Balance</span>
-                    <span className={`fw-semibold ${campaign.balance < 0 ? 'text-negative' : 'text-positive'}`}>{formatEurosSigned(campaign.balance)}</span>
-                </div>
-            </div>
-            {section ? (
-                <span className="panel-muted">Solo {SECTION_LABELS[section]}; los gastos se reparten según lo que vendió en la campaña.</span>
-            ) : null}
+            {current ? (
+                <span className="d-inline-flex align-items-center gap-2 flex-shrink-0 campaign-pill">
+                    <span className="campaign-dot" />En curso
+                </span>
+            ) : (
+                <span className="text-nowrap panel-muted">{daysAway(days)}</span>
+            )}
         </div>
     );
 }
 
-export default function Campaigns({ campaigns, today, section, error, onRetry }) {
-    const data = useMemo(() => {
+export default function Campaigns({ campaigns, today, section, dayPart, error, onRetry }) {
+    const items = useMemo(() => {
         if (!campaigns) return null;
-        return {
-            current: currentCampaign(campaigns, today),
-            next: nextCampaigns(campaigns, today, UPCOMING).map((campaign) => ({
+        const current = currentCampaign(campaigns, today);
+        const next = nextCampaigns(campaigns, today, LIST_SIZE - (current ? 1 : 0));
+        return [
+            ...(current ? [{ campaign: current, current: true, progress: campaignProgress(current, today) }] : []),
+            ...next.map((campaign) => ({
                 campaign,
+                current: false,
                 previous: previousEdition(campaigns, campaign),
                 days: differenceInCalendarDays(parseISO(campaign.start_date), today)
             }))
-        };
+        ];
     }, [campaigns, today]);
     if (error) return <CardError onRetry={onRetry} />;
-    if (!data) return <CampaignsSkeleton />;
+    if (!items) return <CampaignsSkeleton />;
+    if (items.length === 0) return <p className="m-0 panel-muted">No hay campañas próximas.</p>;
+    const hasCurrent = items[0].current;
     return (
-        <div className="d-flex flex-column gap-3 flex-grow-1">
-            {data.current
-                ? <CurrentCampaign campaign={data.current} today={today} section={section} />
-                : <p className="m-0 panel-muted">Ninguna campaña en curso ahora mismo.</p>}
-            {data.next.length > 0 ? (
-                <div className="d-flex flex-column mt-auto">
-                    <span className="pb-1 panel-label">Próximas</span>
-                    {data.next.map(({ campaign, previous, days }, index) => (
-                        <div className={`d-flex align-items-center gap-3 py-3${index < data.next.length - 1 ? ' panel-divider-bottom' : ' pb-0'}`} key={campaign.id}>
-                            <span className="d-flex flex-column align-items-center justify-content-center panel-date-chip">
-                                <span className="fw-semibold lh-1">{format(parseISO(campaign.start_date), 'd')}</span>
-                                <span className="mt-1 panel-label">{format(parseISO(campaign.start_date), 'MMM', { locale: es })}</span>
-                            </span>
-                            <span className="d-flex flex-column gap-1 flex-grow-1 overflow-hidden">
-                                <span className="fw-semibold text-truncate">{campaign.type_name}</span>
-                                <span className="text-truncate panel-muted">
-                                    {previous ? (
-                                        <>La última vez: {formatEurosSigned(previous.profits, { round: true })}<span className="d-none d-lg-inline"> de beneficio</span></>
-                                    ) : 'Primera edición'}
-                                </span>
-                            </span>
-                            <span className="text-nowrap panel-muted">{daysAway(days)}</span>
-                        </div>
-                    ))}
-                </div>
+        <div className="d-flex flex-column flex-grow-1">
+            <div className="d-flex flex-column">
+                {items.map((item, index) => <Row key={item.campaign.id} item={item} last={index === items.length - 1} />)}
+            </div>
+            {section && hasCurrent ? (
+                <span className="mt-3 panel-muted">Solo {SECTION_LABELS[section]}: el beneficio de la campaña en curso es el de esa sección.</span>
+            ) : null}
+            {dayPart && hasCurrent ? (
+                <span className="mt-3 panel-muted">Las campañas no se filtran por franja: sus gastos son del día entero.</span>
             ) : null}
         </div>
     );

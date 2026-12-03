@@ -1,3 +1,4 @@
+import { Private } from '../../../components/PrivateData.jsx';
 import { useMemo } from 'react';
 import {
     Area,
@@ -14,7 +15,8 @@ import { format, subYears } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { accumulate, monthComparison } from '../../../utils/statisticsData.js';
 import { formatMonthOfYear, formatMonthTitle, formatMonthYear, formatShortDay } from '../../../utils/dates.js';
-import { formatNumber, formatEuros, formatShare } from '../../../utils/format.js';
+import { formatNumber, formatEuros, formatShare, capitalize } from '../../../utils/format.js';
+import { marginView, profitText } from '../../../utils/margin.js';
 import DeltaPill from '../../../components/DeltaPill.jsx';
 import { CardError, Skeleton } from './CardState.jsx';
 
@@ -91,16 +93,16 @@ export default function MonthSummary({ summary, daily, month, chart, error, onRe
         <div className="d-flex flex-column gap-4 flex-grow-1">
             <div className="d-flex align-items-end justify-content-between gap-4 flex-wrap">
                 <div className="d-flex flex-column gap-2">
-                    <span className="panel-display panel-display-hero">{formatEuros(current.total)}</span>
+                    <span className="panel-display panel-display-hero"><Private>{formatEuros(current.total)}</Private></span>
                     <div className="d-flex align-items-center gap-2 flex-wrap panel-note">
                         <DeltaPill value={data.delta} />
-                        <span>vs. {formatMonthYear(previousMonth)} · {formatEuros(summary.compared.total)}</span>
+                        <span>vs. {formatMonthYear(previousMonth)} · <Private>{formatEuros(summary.compared.total)}</Private></span>
                     </div>
                 </div>
                 <div className="d-flex flex-column gap-1 panel-profit">
                     <span className="panel-muted">Beneficio</span>
-                    <span className="panel-stat">{formatEuros(current.profit)}</span>
-                    <span className="panel-muted">Margen {formatShare(current.profit, current.total)}</span>
+                    <span className="panel-stat"><Private>{profitText(current.margin, current.profit)}</Private></span>
+                    <span className="panel-muted">{capitalize(marginView(current.margin).text)}</span>
                 </div>
             </div>
             <ResponsiveContainer className="year-chart" width="100%" height={200}>
@@ -149,9 +151,9 @@ export default function MonthSummary({ summary, daily, month, chart, error, onRe
                 <div className="d-flex justify-content-between gap-3 panel-note">
                     <span>
                         {beaten ? (
-                            <>Se ha superado {formatMonthOfYear(previousMonth)} por <strong>{formatEuros(data.difference)}</strong>.</>
+                            <>Se ha superado {formatMonthOfYear(previousMonth)} por <strong><Private>{formatEuros(data.difference)}</Private></strong>.</>
                         ) : (
-                            <>{formatMonthTitle(previousMonth)} de {previousMonth.getFullYear()} cerró en <strong>{formatEuros(summary.compared.total)}</strong>. Faltan <strong>{formatEuros(data.difference)}</strong> para superarlo.</>
+                            <>{formatMonthTitle(previousMonth)} de {previousMonth.getFullYear()} cerró en <strong><Private>{formatEuros(summary.compared.total)}</Private></strong>. Faltan <strong><Private>{formatEuros(data.difference)}</Private></strong> para superarlo.</>
                         )}
                     </span>
                     <span className="fw-semibold text-nowrap">{formatShare(data.progress, 100)}</span>

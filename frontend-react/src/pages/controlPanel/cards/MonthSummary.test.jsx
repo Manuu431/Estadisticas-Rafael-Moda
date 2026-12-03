@@ -6,7 +6,7 @@ const month = { start: new Date(2026, 8, 1), end: new Date(2026, 8, 30) };
 const chart = { from: new Date(2026, 0, 1), to: new Date(2026, 9, 2) };
 
 const summary = {
-    summary: { total: 20783.09, units: 300, tickets: 150, mujer: 15000, hombre: 5783.09, profit: 10489.15 },
+    summary: { total: 20783.09, units: 300, tickets: 150, mujer: 15000, hombre: 5783.09, profit: 10489.15, margin: { coverage: 0.95, margin: 0.505, profit: 10489.15, hasEnoughCost: true } },
     compared: { total: 20063.8, units: 290, tickets: 140, mujer: 14000, hombre: 6063.8, profit: 10000 }
 };
 
@@ -25,6 +25,21 @@ describe('MonthSummary', () => {
         expect(screen.getByText('20.783,09 €')).toBeInTheDocument();
         expect(screen.getByText('10.489,15 €')).toBeInTheDocument();
         expect(text(container)).toContain('Margen 50,5 %');
+    });
+
+    it('con poca cobertura de coste enseña el beneficio y sobre qué parte de las ventas se calcula', () => {
+        const partial = { coverage: 0.62, margin: null, profit: 10489.15, hasEnoughCost: false };
+        const { container } = renderCard({ summary: { ...summary, summary: { ...summary.summary, margin: partial } } });
+        expect(screen.getByText('10.489,15 €')).toBeInTheDocument();
+        expect(text(container)).toContain('Margen sobre el 62,0 % de las ventas');
+        expect(text(container)).not.toContain('Margen 50');
+    });
+
+    it('sin datos de coste no inventa un beneficio de 0 €', () => {
+        const none = { coverage: 0, margin: null, profit: 0, hasEnoughCost: false };
+        const { container } = renderCard({ summary: { ...summary, summary: { ...summary.summary, profit: 0, margin: none } } });
+        expect(text(container)).toContain('Sin datos de coste suficientes');
+        expect(text(container)).not.toContain('0,00 €');
     });
 
     it('compara con el mismo mes del año anterior', () => {

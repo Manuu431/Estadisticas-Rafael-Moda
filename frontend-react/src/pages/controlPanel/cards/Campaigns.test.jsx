@@ -27,20 +27,21 @@ const campaigns = [
 const text = (container) => container.textContent.split(String.fromCharCode(160)).join(' ');
 
 describe('Campaigns', () => {
-    it('enseña la campaña en curso con su progreso y sus cifras', () => {
+    it('la campaña en curso va la primera, marcada «En curso», con lo que le queda y el beneficio hasta hoy', () => {
         const { container } = render(<Campaigns campaigns={campaigns} today={today} />);
+        const rows = container.querySelectorAll('.panel-date-chip');
+        expect(rows).toHaveLength(4);
         expect(screen.getByText('Presentación Otoño-Invierno')).toBeInTheDocument();
-        expect(text(container)).toContain('15 sep – 12 oct');
-        expect(text(container)).toContain('día 18 de 28');
+        expect(screen.getByText('En curso')).toBeInTheDocument();
         expect(text(container)).toContain('Quedan 10 días');
-        expect(text(container)).toContain('+5.392,47');
+        expect(text(container)).toContain('+5.992 €');
     });
 
-    it('enseña solo las dos próximas campañas, por orden de fecha', () => {
+    it('después, las siguientes por orden de fecha hasta 4 en total, con los días que faltan', () => {
         const { container } = render(<Campaigns campaigns={campaigns} today={today} />);
-        expect(screen.getByText('Black Friday')).toBeInTheDocument();
         expect(screen.getByText('Navidad y Reyes')).toBeInTheDocument();
-        expect(screen.queryByText('Rebajas de invierno')).not.toBeInTheDocument();
+        expect(screen.getByText('Rebajas de invierno')).toBeInTheDocument();
+        expect(screen.getAllByText('Black Friday')).toHaveLength(1);
         expect(text(container)).toContain('en 56 días');
     });
 
@@ -51,19 +52,21 @@ describe('Campaigns', () => {
 
     it('dice «Primera edición» cuando la campaña no se ha hecho nunca', () => {
         render(<Campaigns campaigns={campaigns} today={today} />);
-        expect(screen.getByText('Primera edición')).toBeInTheDocument();
+        expect(screen.getAllByText('Primera edición').length).toBeGreaterThan(0);
     });
 
-    it('avisa de que las cifras son de una sección cuando hay filtro', () => {
+    it('avisa de que las cifras son de una sección cuando hay filtro y una campaña en curso', () => {
         const { container } = render(<Campaigns campaigns={campaigns} today={today} section="mujer" />);
         expect(text(container)).toContain('Solo Mujer');
     });
 
-    it('sin campaña en curso lo dice y sigue enseñando las próximas', () => {
+    it('sin campaña en curso no dice nada de ella: solo las próximas, sin la etiqueta «En curso»', () => {
         const futuras = campaigns.filter((item) => item.id !== 1);
         render(<Campaigns campaigns={futuras} today={today} />);
-        expect(screen.getByText('Ninguna campaña en curso ahora mismo.')).toBeInTheDocument();
+        expect(screen.queryByText(/Ninguna campaña en curso/)).toBeNull();
+        expect(screen.queryByText('En curso')).toBeNull();
         expect(screen.getByText('Black Friday')).toBeInTheDocument();
+        expect(screen.getByText('Rebajas de invierno')).toBeInTheDocument();
     });
 
     it('mientras no hay datos enseña el esqueleto', () => {
