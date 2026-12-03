@@ -6,8 +6,6 @@ Panel de estadísticas para una tienda de ropa: ventas, cobros, gastos, clientes
 
 ## Capturas
 
-> Las capturas son de la versión anterior a las pantallas de Cobros y Clientes; se repetirán con la versión actual.
-
 ![Inicio en escritorio](docs/capturas/inicio-escritorio.webp)
 
 ![Ventas en escritorio](docs/capturas/ventas-escritorio.webp)
@@ -15,6 +13,10 @@ Panel de estadísticas para una tienda de ropa: ventas, cobros, gastos, clientes
 ![Comparativa en escritorio](docs/capturas/comparativa-escritorio.webp)
 
 ![Gastos en escritorio](docs/capturas/gastos-escritorio.webp)
+
+![Cobros en escritorio](docs/capturas/cobros-escritorio.webp)
+
+![Estadísticas de clientes en escritorio](docs/capturas/clientes-escritorio.webp)
 
 <p>
   <img src="docs/capturas/inicio-movil.webp" alt="Inicio en móvil" width="280">
