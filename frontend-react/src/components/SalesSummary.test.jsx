@@ -63,3 +63,46 @@ describe('SalesSummaryCard (móvil)', () => {
         expect(text(container)).toBe('Vendido—Beneficio—— líneas de venta · — prendas');
     });
 });
+describe('SalesSummary y SalesSummaryCard: nota de cobertura de coste', () => {
+    const full = { coverage: 1, margin: 0.392, profit: 99.12, hasEnoughCost: true };
+    const partial = { coverage: 0.52, margin: null, profit: 99.12, hasEnoughCost: false };
+    const none = { coverage: 0, margin: null, profit: 0, hasEnoughCost: false };
+
+    it('escritorio: con margen fiable añade «Margen 39,2 %» en una tercera línea', () => {
+        const { container } = render(<SalesSummary kind="ready" summary={{ ...summary, margin: full }} />);
+        expect(container.querySelector('.panel-summary-margin')).toHaveTextContent('Margen 39,2 %');
+        expect(text(container)).toContain('9.912,30 € de beneficio');
+    });
+
+    it('escritorio: sin ningún coste, el beneficio es un guion y lo explica', () => {
+        const { container } = render(<SalesSummary kind="ready" summary={{ ...summary, margin: none }} />);
+        expect(text(container)).toContain('— de beneficio');
+        expect(container.querySelector('.panel-summary-margin')).toHaveTextContent('Sin datos de coste suficientes');
+    });
+
+    it('escritorio: sin ventas, ni error, ni margen del servidor no hay nota', () => {
+        for (const props of [{ kind: 'empty', summary: { ...zero, margin: none } }, { kind: 'error', summary: zero }, { kind: 'ready', summary }]) {
+            const { container, unmount } = render(<SalesSummary {...props} />);
+            expect(container.querySelector('.panel-summary-margin')).toBeNull();
+            unmount();
+        }
+    });
+
+    it('móvil: la nota va bajo el beneficio', () => {
+        const { container } = render(<SalesSummaryCard kind="ready" summary={{ ...summary, margin: partial }} />);
+        expect(container.querySelector('.sales-card-margin')).toHaveTextContent('Margen sobre el 52,0 % de las ventas');
+        expect(container.querySelector('.sales-card-profit')).toHaveTextContent('9.912,30');
+    });
+
+    it('móvil: sin ningún coste, guion sin el verde de ganancia', () => {
+        const { container } = render(<SalesSummaryCard kind="ready" summary={{ ...summary, margin: none }} />);
+        expect(container.querySelector('.sales-card-profit')).toBeNull();
+        expect(text(container)).toContain('Beneficio—Sin datos de coste suficientes');
+    });
+
+    it('móvil: sin ventas no hay nota y el beneficio sigue a cero', () => {
+        const { container } = render(<SalesSummaryCard kind="empty" summary={{ ...zero, margin: none }} />);
+        expect(container.querySelector('.sales-card-margin')).toBeNull();
+        expect(text(container)).toContain('Beneficio0,00 €');
+    });
+});

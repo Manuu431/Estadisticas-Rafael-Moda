@@ -5,7 +5,7 @@ import { paginate } from '../../utils/paginate.js';
 
 const FOOT = 'En rebajas el porcentaje baja porque se vende con descuento.';
 
-function ExpensesTable({ title, itemLabel, table }) {
+function ExpensesTable({ title, itemLabel, table, shareNote = null }) {
     const [requested, setRequested] = useState(1);
     const { rows, pages, page } = paginate(table.rows, requested, TABLE_ROWS);
     const paged = pages > 1;
@@ -31,7 +31,7 @@ function ExpensesTable({ title, itemLabel, table }) {
                 ))}
             </div>
             <div className="expenses-tail">
-                <p className="expenses-foot">{table.note ? `${table.note} ${FOOT}` : FOOT}</p>
+                <p className="expenses-foot">{[table.note, shareNote ?? FOOT].filter(Boolean).join(' ')}</p>
                 {paged && (
                     <Pagination
                         currentPage={page}

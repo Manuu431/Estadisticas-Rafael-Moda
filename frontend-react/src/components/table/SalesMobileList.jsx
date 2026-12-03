@@ -1,8 +1,16 @@
 import { useMemo } from 'react';
 import ShowMoreButton from './ShowMoreButton.jsx';
-import { formatEuros, formatEurosSigned, formatMoney } from '../../utils/format.js';
+import { formatEuros, formatMoney } from '../../utils/format.js';
+import { lineProfit } from '../../utils/margin.js';
 import { formatSaleTime } from '../../utils/dates.js';
 import { dayTitle, groupByDay, remainingCount, saleMeta, sortLatestFirst } from '../../utils/salesDays.js';
+
+const PROFIT_CLASS = { gain: '', loss: ' is-negative', none: ' is-none' };
+
+function ItemProfit({ profit }) {
+    const { kind, text } = lineProfit(profit);
+    return <span className={`sales-item-profit${PROFIT_CLASS[kind]}`}>{text}</span>;
+}
 
 function SalesMobileList({ rows, total, days, onMore }) {
     const sorted = useMemo(() => sortLatestFirst(rows), [rows]);
@@ -27,7 +35,7 @@ function SalesMobileList({ rows, total, days, onMore }) {
                                 </span>
                                 <span className="sales-item-side">
                                     <span className="sales-item-amount">{formatEuros(item.amount)}</span>
-                                    <span className={`sales-item-profit${item.profit < 0 ? ' is-negative' : ''}`}>{formatEurosSigned(item.profit)}</span>
+                                    <ItemProfit profit={item.profit} />
                                 </span>
                             </li>
                         ))}

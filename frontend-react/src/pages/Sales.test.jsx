@@ -44,6 +44,17 @@ describe('Sales', () => {
         expect(document.querySelector('.panel-summary')).toHaveTextContent('120,00 € de beneficio');
     });
 
+    it('la nota de cobertura de coste sale del margen que manda /api/sales, en escritorio y en móvil', () => {
+        const margin = { coverage: 0.52, margin: null, profit: 120, hasEnoughCost: false };
+        fetchState.result = ready(page({ lines: 30, units: 31, amount: 300, profit: 120, margin }));
+        const { unmount } = render(<Sales title="Ventas" />);
+        expect(document.querySelector('.panel-summary')).toHaveTextContent('Margen sobre el 52,0 % de las ventas');
+        unmount();
+        screenSize.mobile = true;
+        render(<Sales title="Ventas" />);
+        expect(document.querySelector('.sales-card-margin')).toHaveTextContent('Margen sobre el 52,0 % de las ventas');
+    });
+
     it('pasar de página pide el desplazamiento que toca', () => {
         render(<Sales title="Ventas" />);
         fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));

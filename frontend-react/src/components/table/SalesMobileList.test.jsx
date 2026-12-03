@@ -25,6 +25,14 @@ const items = () => screen.getAllByRole('listitem');
 const moreButton = () => screen.queryByRole('button', { name: /Ver más ventas/ });
 
 describe('SalesMobileList', () => {
+    it('una línea sin coste dice «sin coste» y no «+0,00 €»', () => {
+        const { container } = render(<SalesMobileList rows={[{ ...makeRows(1)[0], profit: null }]} total={1} onMore={() => {}} />);
+        const profit = container.querySelector('.sales-item-profit');
+        expect(profit).toHaveTextContent('sin coste');
+        expect(profit).toHaveClass('is-none');
+        expect(container).not.toHaveTextContent('+0,00');
+    });
+
     it('enseña las filas que recibe y el botón con las que faltan', () => {
         render(<SalesMobileList rows={makeRows(12)} total={185} onMore={() => {}} />);
         expect(items()).toHaveLength(12);

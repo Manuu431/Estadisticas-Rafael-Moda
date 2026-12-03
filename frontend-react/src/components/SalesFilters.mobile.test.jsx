@@ -27,7 +27,11 @@ const setup = () => {
 
 const openSheet = () => fireEvent.click(screen.getByRole('button', { name: /Filtros/ }));
 const sheet = () => screen.getByRole('dialog');
-const pick = (label, value) => fireEvent.change(within(sheet()).getByLabelText(label), { target: { value } });
+const toggleOf = (label) => within(sheet()).getByRole('button', { name: new RegExp(`^${label}: `) });
+const pick = (label, option) => {
+    fireEvent.click(toggleOf(label));
+    fireEvent.click(within(sheet()).getByRole('option', { name: option }));
+};
 const type = (label, value) => fireEvent.change(within(sheet()).getByLabelText(label), { target: { value } });
 const press = (name) => fireEvent.click(within(sheet()).getByRole('button', { name }));
 
@@ -55,13 +59,29 @@ describe('SalesFilters en móvil, barra', () => {
 });
 
 describe('SalesFilters en móvil, hoja «Filtros»', () => {
-    it('trae Periodo, Marca, Familia, Talla, Color, Precio y Beneficio, sin ID ni Descuento', () => {
+    it('trae Periodo, Marca, Familia, Talla, Color, Precio, Beneficio y Franja, sin ID ni Descuento', () => {
         setup();
         openSheet();
         const labels = [...sheet().querySelectorAll('.sheet-label')].map((label) => label.textContent);
-        expect(labels).toEqual(['Periodo', 'Marca', 'Familia', 'Talla', 'Color', 'Precio de venta (€)', 'Beneficio (€)']);
+        expect(labels).toEqual(['Periodo', 'Marca', 'Familia', 'Talla', 'Color', 'Precio de venta (€)', 'Beneficio (€)', 'Franja']);
         expect(within(sheet()).queryByText('ID')).not.toBeInTheDocument();
         expect(within(sheet()).queryByText('Descuento')).not.toBeInTheDocument();
+    });
+
+    it('los seis desplegables son botones con lista propia (sin <select> nativo), con «Todas» / «Todos» primero', () => {
+        setup();
+        openSheet();
+        expect(sheet().querySelector('select')).toBeNull();
+        const first = (label) => {
+            const toggle = toggleOf(label);
+            fireEvent.click(toggle);
+            return within(toggle.parentElement).getAllByRole('option')[0].textContent;
+        };
+        expect(first('Marca')).toBe('Todas');
+        expect(first('Familia')).toBe('Todas');
+        expect(first('Talla')).toBe('Todas');
+        expect(first('Color')).toBe('Todos');
+        expect(toggleOf('Periodo')).toHaveAccessibleName('Periodo: Este mes');
     });
 
     it('«Cerrar» y «Ver resultados» están en la hoja', () => {
@@ -81,7 +101,7 @@ describe('SalesFilters en móvil, hoja «Filtros»', () => {
         pick('Color', 'Negro');
         type('Precio de venta (€), desde', '50');
         type('Beneficio (€), hasta', '80');
-        pick('Periodo', 'ano');
+        pick('Periodo', 'Este año');
         expect(lastFilters()).toEqual({});
         expect(onPeriodChange).not.toHaveBeenCalled();
         press('Ver resultados');
@@ -94,7 +114,7 @@ describe('SalesFilters en móvil, hoja «Filtros»', () => {
         setup();
         openSheet();
         expect(within(sheet()).queryByLabelText('Desde')).not.toBeInTheDocument();
-        pick('Periodo', 'custom');
+        pick('Periodo', 'Personalizado…');
         expect(within(sheet()).getByLabelText('Desde')).toBeInTheDocument();
         expect(within(sheet()).getByLabelText('Hasta')).toBeInTheDocument();
     });
@@ -105,7 +125,7 @@ describe('SalesFilters en móvil, hoja «Filtros»', () => {
         openSheet();
         pick('Marca', 'Lois');
         pick('Familia', 'Camisas');
-        pick('Periodo', 'ano');
+        pick('Periodo', 'Este año');
         press('Ver resultados');
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 1500 });
         expect(lastFilters()).toEqual({ family: 'Camisas', brand: 'Lois', section: 'hombre' });
@@ -119,7 +139,7 @@ describe('SalesFilters en móvil, hoja «Filtros»', () => {
     it('con «Personalizado…» y una fecha sin poner, «Ver resultados» no cierra ni aplica nada y dice qué falta', async () => {
         const { lastFilters, onPeriodChange } = setup();
         openSheet();
-        pick('Periodo', 'custom');
+        pick('Periodo', 'Personalizado…');
         pick('Familia', 'Camisas');
         type('Desde', '2026-06-01');
         press('Ver resultados');
@@ -132,19 +152,19 @@ describe('SalesFilters en móvil, hoja «Filtros»', () => {
     it('lo que ya habías puesto en la hoja se conserva tras el aviso', () => {
         setup();
         openSheet();
-        pick('Periodo', 'custom');
+        pick('Periodo', 'Personalizado…');
         pick('Familia', 'Camisas');
         type('Desde', '2026-06-01');
         press('Ver resultados');
         expect(within(sheet()).getByLabelText('Desde')).toHaveValue('2026-06-01');
-        expect(within(sheet()).getByLabelText('Familia')).toHaveValue('Camisas');
-        expect(within(sheet()).getByLabelText('Periodo')).toHaveValue('custom');
+        expect(toggleOf('Familia')).toHaveAccessibleName('Familia: Camisas');
+        expect(toggleOf('Periodo')).toHaveAccessibleName('Periodo: Personalizado…');
     });
 
     it('al completar las fechas el aviso desaparece y «Ver resultados» aplica el periodo', async () => {
         const { lastFilters, onPeriodChange } = setup();
         openSheet();
-        pick('Periodo', 'custom');
+        pick('Periodo', 'Personalizado…');
         type('Desde', '2026-06-01');
         press('Ver resultados');
         expect(within(sheet()).getByRole('alert')).toBeInTheDocument();
@@ -160,7 +180,7 @@ describe('SalesFilters en móvil, hoja «Filtros»', () => {
     it('con «Desde» posterior a «Hasta» tampoco aplica y lo explica', () => {
         const { onPeriodChange } = setup();
         openSheet();
-        pick('Periodo', 'custom');
+        pick('Periodo', 'Personalizado…');
         type('Desde', '2026-06-30');
         type('Hasta', '2026-06-01');
         press('Ver resultados');
@@ -171,10 +191,10 @@ describe('SalesFilters en móvil, hoja «Filtros»', () => {
     it('cambiar el periodo a otro que no es Personalizado quita el aviso', () => {
         setup();
         openSheet();
-        pick('Periodo', 'custom');
+        pick('Periodo', 'Personalizado…');
         press('Ver resultados');
         expect(within(sheet()).getByRole('alert')).toBeInTheDocument();
-        pick('Periodo', 'ano');
+        pick('Periodo', 'Este año');
         expect(within(sheet()).queryByRole('alert')).not.toBeInTheDocument();
     });
 });

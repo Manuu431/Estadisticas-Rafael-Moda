@@ -1,7 +1,11 @@
 import { Skeleton } from '../pages/controlPanel/cards/CardState.jsx';
 import { formatMoney, formatSalesLines, formatUnits } from '../utils/format.js';
+import { salesProfit } from '../utils/salesPage.js';
 
 const UNKNOWN = '—';
+
+// With no sales the profit really is 0 and there is no margin to explain: the note only shows when there are lines.
+const profitOf = (kind, summary) => (kind === 'ready' ? salesProfit(summary) : { text: formatMoney(summary.profitCents), note: null, known: true });
 
 function SalesSummary({ kind, summary }) {
     if (kind === 'loading') {
@@ -21,11 +25,18 @@ function SalesSummary({ kind, summary }) {
             </p>
         );
     }
+    const profit = profitOf(kind, summary);
     return (
         <p className="m-0 panel-summary">
-            <strong>{formatMoney(summary.amountCents)}</strong> vendidos · <strong>{formatMoney(summary.profitCents)}</strong> de beneficio
+            <strong>{formatMoney(summary.amountCents)}</strong> vendidos · <strong>{profit.text}</strong> de beneficio
             <br />
             {formatSalesLines(summary.lines)} · {formatUnits(summary.units)}
+            {profit.note && (
+                <>
+                    <br />
+                    <span className="panel-summary-margin">{profit.note}</span>
+                </>
+            )}
         </p>
     );
 }
@@ -41,6 +52,7 @@ export function SalesSummaryCard({ kind, summary }) {
         );
     }
     const known = kind !== 'error';
+    const profit = known ? profitOf(kind, summary) : { text: UNKNOWN, note: null, known: true };
     return (
         <div className="sales-card">
             <div className="sales-card-stat">
@@ -49,7 +61,8 @@ export function SalesSummaryCard({ kind, summary }) {
             </div>
             <div className="sales-card-stat">
                 <span className="sales-card-label">Beneficio</span>
-                <span className="sales-card-value sales-card-profit">{known ? formatMoney(summary.profitCents) : UNKNOWN}</span>
+                <span className={`sales-card-value${profit.known ? ' sales-card-profit' : ''}`}>{profit.text}</span>
+                {profit.note && <span className="sales-card-margin">{profit.note}</span>}
             </div>
             <span className="sales-card-note">{known ? `${formatSalesLines(summary.lines)} · ${formatUnits(summary.units)}` : `${UNKNOWN} líneas de venta · ${UNKNOWN} prendas`}</span>
         </div>

@@ -10,7 +10,9 @@ import { CardError } from '../controlPanel/cards/CardState.jsx';
 import { TableState } from '../../components/table/TablePlaceholder.jsx';
 import { DATABASE_TABLES, DATES_ONLY } from '../../config/database.js';
 import { useFetch } from '../../hooks/useFetch.js';
+import { marginView, periodShareNote } from '../../utils/margin.js';
 import { useIsMobile } from '../../utils/useIsMobile.js';
+import { dayPartParams } from '../../utils/dayParts.js';
 import { GRAINS, chosenPeriod, datesNotice, expensesBuckets, expensesParams, expensesRange, expensesState, expensesTable, periodCount, periodMenu, periodText, skeletonRows, TABLE_ROWS, startedPeriods, wholeRange } from '../../utils/expenses.js';
 
 const LISTS = { campaign: 'campaigns', season: 'seasons' };
@@ -23,6 +25,7 @@ function Expenses({ title }) {
     const [picks, setPicks] = useState({ campaign: '', season: '' });
     const [dates, setDates] = useState(() => ({ key: 'custom', from: `${today.getFullYear()}-01-01`, to: format(today, 'yyyy-MM-dd'), bad: [] }));
     const [grain, setGrain] = useState('month');
+    const [dayPart, setDayPart] = useState('');
     const [shown, setShown] = useState(null);
     const list = useFetch(LISTS[kind] ? DATABASE_TABLES[LISTS[kind]].endpoint : null, DATES_ONLY);
     const started = useMemo(() => startedPeriods(list.data, today), [list.data, today]);
@@ -34,11 +37,13 @@ function Expenses({ title }) {
     const candidateKey = candidate ? `${candidate.from}|${candidate.to}|${candidate.text}` : null;
     if (candidateKey && shown?.key !== candidateKey) setShown({ key: candidateKey, period: candidate, kind });
     const period = candidate ?? shown?.period ?? null;
-    const params = expensesParams(grain, period);
+    const base = expensesParams(grain, period);
+    const params = base ? { ...base, ...dayPartParams(dayPart) } : null;
     const request = useFetch(params ? DATABASE_TABLES.statistics.expenses : null, params ?? undefined);
     const data = request.settled && !request.loading ? request.data : null;
     const state = expensesState({ data, error: request.error, listLoading: Boolean(LISTS[kind]) && list.loading, listError: LISTS[kind] ? list.error : null });
     const totals = data?.totals ?? NO_TOTALS;
+    const shareNote = periodShareNote(totals.margin);
     const view = data?.range && kind === 'all' ? { ...data, range: wholeRange(data.range, grain) } : data;
     const buckets = expensesBuckets(grain, view);
     const yearText = periodText('year', expensesRange('year', {}, today));
@@ -64,7 +69,7 @@ function Expenses({ title }) {
                 ) : (
                     <div className="expenses-main">
                         <ExpensesChart buckets={buckets} grain={grain} noun={current.noun} compact={isMobile} />
-                        <ExpensesTable key={`${grain}|${candidateKey}`} title={current.table} itemLabel={current.label.toLowerCase()} table={expensesTable(grain, buckets, view.range)} />
+                        <ExpensesTable key={`${grain}|${candidateKey}|${dayPart}`} title={current.table} itemLabel={current.label.toLowerCase()} table={expensesTable(grain, buckets, view.range, { hideShare: shareNote !== null, hideProfit: marginView(totals.margin).kind === 'none' })} shareNote={shareNote} />
                     </div>
                 )}
             </>
@@ -84,6 +89,8 @@ function Expenses({ title }) {
                     grainOptions={GRAINS}
                     grain={grain}
                     onGrainChange={setGrain}
+                    dayPart={dayPart}
+                    onDayPartChange={setDayPart}
                     large={isMobile}
                 />
             </div>
